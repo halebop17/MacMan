@@ -1,0 +1,88 @@
+import SwiftUI
+
+enum SidebarItem: String, CaseIterable, Identifiable {
+    case chd = "CHD"
+    case rvz = "RVZ / GCZ"
+    case cso = "CSO / ZSO"
+    case patch = "Patch ROM"
+    case toolStatus = "Tool Status"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .chd: return "opticaldisc"
+        case .rvz: return "gamecontroller"
+        case .cso: return "memorychip"
+        case .patch: return "bandage"
+        case .toolStatus: return "wrench.and.screwdriver"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .chd: return "PS1 · PS2 · Dreamcast · Saturn"
+        case .rvz: return "GameCube · Wii"
+        case .cso: return "PSP"
+        case .patch: return "IPS · BPS · XDelta"
+        case .toolStatus: return "Check installed tools"
+        }
+    }
+}
+
+struct ContentView: View {
+    @StateObject private var detector = ToolDetector()
+    @State private var selection: SidebarItem = .chd
+
+    var body: some View {
+        NavigationSplitView {
+            List(SidebarItem.allCases, selection: $selection) { item in
+                SidebarRow(item: item, detector: detector)
+                    .tag(item)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
+        } detail: {
+            switch selection {
+            case .chd:
+                CHDConvertView(detector: detector)
+            case .rvz:
+                RVZConvertView(detector: detector)
+            case .cso:
+                CSOConvertView(detector: detector)
+            case .patch:
+                PatchView(detector: detector)
+            case .toolStatus:
+                ToolStatusView(detector: detector)
+            }
+        }
+        .onAppear { detector.refresh() }
+    }
+}
+
+struct SidebarRow: View {
+    let item: SidebarItem
+    @ObservedObject var detector: ToolDetector
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.rawValue).fontWeight(.medium)
+                Text(item.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: item.icon)
+                .foregroundStyle(iconColor)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var iconColor: Color {
+        switch item {
+        case .toolStatus: return .secondary
+        default: return .accentColor
+        }
+    }
+}

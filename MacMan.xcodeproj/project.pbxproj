@@ -1,0 +1,313 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A001 /* MacManApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001 /* MacManApp.swift */; };
+		A002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B002 /* ContentView.swift */; };
+		A003 /* ToolRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B003 /* ToolRunner.swift */; };
+		A004 /* ToolDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B004 /* ToolDetector.swift */; };
+		A005 /* ConversionJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = B005 /* ConversionJob.swift */; };
+		A006 /* CHDMan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B006 /* CHDMan.swift */; };
+		A007 /* DolphinTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B007 /* DolphinTool.swift */; };
+		A008 /* MaxCSO.swift in Sources */ = {isa = PBXBuildFile; fileRef = B008 /* MaxCSO.swift */; };
+		A009 /* Patcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B009 /* Patcher.swift */; };
+		A010 /* CHDConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B010 /* CHDConvertView.swift */; };
+		A011 /* RVZConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B011 /* RVZConvertView.swift */; };
+		A012 /* CSOConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B012 /* CSOConvertView.swift */; };
+		A013 /* PatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B013 /* PatchView.swift */; };
+		A014 /* ToolStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B014 /* ToolStatusView.swift */; };
+		A015 /* DropZoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B015 /* DropZoneView.swift */; };
+		A016 /* ConversionLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B016 /* ConversionLogView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B001 /* MacManApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacManApp.swift; sourceTree = "<group>"; };
+		B002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B003 /* ToolRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolRunner.swift; sourceTree = "<group>"; };
+		B004 /* ToolDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDetector.swift; sourceTree = "<group>"; };
+		B005 /* ConversionJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionJob.swift; sourceTree = "<group>"; };
+		B006 /* CHDMan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CHDMan.swift; sourceTree = "<group>"; };
+		B007 /* DolphinTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DolphinTool.swift; sourceTree = "<group>"; };
+		B008 /* MaxCSO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaxCSO.swift; sourceTree = "<group>"; };
+		B009 /* Patcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Patcher.swift; sourceTree = "<group>"; };
+		B010 /* CHDConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CHDConvertView.swift; sourceTree = "<group>"; };
+		B011 /* RVZConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RVZConvertView.swift; sourceTree = "<group>"; };
+		B012 /* CSOConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSOConvertView.swift; sourceTree = "<group>"; };
+		B013 /* PatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchView.swift; sourceTree = "<group>"; };
+		B014 /* ToolStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolStatusView.swift; sourceTree = "<group>"; };
+		B015 /* DropZoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZoneView.swift; sourceTree = "<group>"; };
+		B016 /* ConversionLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionLogView.swift; sourceTree = "<group>"; };
+		PROD1 /* MacMan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		ROOT /* / */ = {
+			isa = PBXGroup;
+			children = (
+				SRCGROUP /* MacMan */,
+				PRODGROUP /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		PRODGROUP /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				PROD1 /* MacMan.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		SRCGROUP /* MacMan */ = {
+			isa = PBXGroup;
+			children = (
+				B001 /* MacManApp.swift */,
+				COREGROUP /* Core */,
+				TOOLSGROUP /* Tools */,
+				VIEWSGROUP /* Views */,
+			);
+			path = MacMan;
+			sourceTree = "<group>";
+		};
+		COREGROUP /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B003 /* ToolRunner.swift */,
+				B004 /* ToolDetector.swift */,
+				B005 /* ConversionJob.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		TOOLSGROUP /* Tools */ = {
+			isa = PBXGroup;
+			children = (
+				B006 /* CHDMan.swift */,
+				B007 /* DolphinTool.swift */,
+				B008 /* MaxCSO.swift */,
+				B009 /* Patcher.swift */,
+			);
+			path = Tools;
+			sourceTree = "<group>";
+		};
+		VIEWSGROUP /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B002 /* ContentView.swift */,
+				B010 /* CHDConvertView.swift */,
+				B011 /* RVZConvertView.swift */,
+				B012 /* CSOConvertView.swift */,
+				B013 /* PatchView.swift */,
+				B014 /* ToolStatusView.swift */,
+				B015 /* DropZoneView.swift */,
+				B016 /* ConversionLogView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		TARGET1 /* MacMan */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BUILDCONFIGLIST1;
+			buildPhases = (
+				SOURCESPHASE /* Sources */,
+				FRAMEWORKSPHASE /* Frameworks */,
+				RESOURCESPHASE /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = MacMan;
+			productName = MacMan;
+			productReference = PROD1 /* MacMan.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		PROJECT /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					TARGET1 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = BUILDCONFIGLIST2;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = ROOT;
+			productRefGroup = PRODGROUP;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (TARGET1);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		SOURCESPHASE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A001 /* MacManApp.swift in Sources */,
+				A002 /* ContentView.swift in Sources */,
+				A003 /* ToolRunner.swift in Sources */,
+				A004 /* ToolDetector.swift in Sources */,
+				A005 /* ConversionJob.swift in Sources */,
+				A006 /* CHDMan.swift in Sources */,
+				A007 /* DolphinTool.swift in Sources */,
+				A008 /* MaxCSO.swift in Sources */,
+				A009 /* Patcher.swift in Sources */,
+				A010 /* CHDConvertView.swift in Sources */,
+				A011 /* RVZConvertView.swift in Sources */,
+				A012 /* CSOConvertView.swift in Sources */,
+				A013 /* PatchView.swift in Sources */,
+				A014 /* ToolStatusView.swift in Sources */,
+				A015 /* DropZoneView.swift in Sources */,
+				A016 /* ConversionLogView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FRAMEWORKSPHASE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		RESOURCESPHASE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		CONFIG_DEBUG_TARGET /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
+				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
+				PRODUCT_NAME = MacMan;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		CONFIG_RELEASE_TARGET /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
+				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
+				PRODUCT_NAME = MacMan;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		CONFIG_DEBUG_PROJECT /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)");
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		CONFIG_RELEASE_PROJECT /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MTL_FAST_MATH = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BUILDCONFIGLIST1 /* Build configuration list for PBXNativeTarget "MacMan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CONFIG_DEBUG_TARGET /* Debug */,
+				CONFIG_RELEASE_TARGET /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BUILDCONFIGLIST2 /* Build configuration list for PBXProject "MacMan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CONFIG_DEBUG_PROJECT /* Debug */,
+				CONFIG_RELEASE_PROJECT /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = PROJECT /* Project object */;
+}
