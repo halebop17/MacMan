@@ -1,0 +1,25 @@
+# Xcode
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdata
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+MacMan.xcodeproj/project.xcworkspace/xcuserdata/
+
+# macOS
+*.swp
+*.lock
+
+# Swift Package Manager
+/.build/
+/Package.resolved
+
+# Generated app bundles
+*.app
+*.ipa
+*.dSYM
