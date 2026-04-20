@@ -22,8 +22,8 @@ struct CSOConvertView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if tool == nil {
-                        MissingToolBanner(toolName: "maxcso", installNote: "Build from github.com/unknownbrackets/maxcso")
+                    if tool == nil, let managed = detector.tool(id: "maxcso") {
+                        MissingToolBanner(tool: managed, onInstall: { detector.install(toolID: "maxcso") })
                     }
 
                     DropZoneView(

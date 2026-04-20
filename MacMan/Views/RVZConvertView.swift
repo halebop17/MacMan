@@ -23,8 +23,8 @@ struct RVZConvertView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if tool == nil {
-                        MissingToolBanner(toolName: "DolphinTool", installNote: "Install Dolphin.app from dolphin-emu.org")
+                    if tool == nil, let managed = detector.tool(id: "dolphin-tool") {
+                        MissingToolBanner(tool: managed)
                     }
 
                     DropZoneView(

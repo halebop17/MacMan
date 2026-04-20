@@ -25,8 +25,8 @@ struct PatchView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if xdeltaTool == nil {
-                        MissingToolBanner(toolName: "xdelta3", installNote: "brew install xdelta")
+                    if xdeltaTool == nil, let managed = detector.tool(id: "xdelta3") {
+                        MissingToolBanner(tool: managed, onInstall: { detector.install(toolID: "xdelta3") })
                     }
 
                     filePicker(label: "ROM File", url: $romURL, extensions: ["bin", "iso", "sfc", "smc", "gba", "nds", "z64", "n64"])

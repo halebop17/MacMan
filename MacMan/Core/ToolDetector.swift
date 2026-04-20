@@ -4,13 +4,23 @@ import Combine
 enum ToolStatus {
     case found(URL)
     case missing
+    case installing
+    case installFailed(String)
+}
+
+enum InstallMethod {
+    case brew(formula: String)
+    case buildFromSource(deps: [String], repo: String, binaryName: String)
+    case downloadApp(url: String, hint: String)
+    case downloadJar(url: String, jarName: String)
+    case notAvailableOnMac
 }
 
 struct ManagedTool: Identifiable {
     let id: String
     let displayName: String
-    let brewFormula: String?
-    let installNote: String
+    let description: String
+    let installMethod: InstallMethod
     var status: ToolStatus = .missing
 
     var isAvailable: Bool {
@@ -27,12 +37,21 @@ struct ManagedTool: Identifiable {
 @MainActor
 final class ToolDetector: ObservableObject {
     @Published private(set) var tools: [ManagedTool] = ToolDetector.makeDefaultTools()
+    @Published private(set) var installLogs: [String: [String]] = [:]
+
+    static let binDir: URL = {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent("MacMan/bin")
+    }()
 
     func refresh() {
         tools = tools.map { tool in
-            var t = tool
-            t.status = detect(tool: t)
-            return t
+            guard case .installing = tool.status else {
+                var t = tool
+                t.status = detect(tool: t)
+                return t
+            }
+            return tool
         }
     }
 
@@ -40,7 +59,178 @@ final class ToolDetector: ObservableObject {
         tools.first { $0.id == id }
     }
 
+    func uninstall(toolID: String) {
+        guard let idx = tools.firstIndex(where: { $0.id == toolID }) else { return }
+        let tool = tools[idx]
+        guard tool.isAvailable else { return }
+
+        tools[idx].status = .installing
+        installLogs[toolID] = []
+
+        let method = tool.installMethod
+        Task {
+            do {
+                switch method {
+                case .buildFromSource(_, _, let binaryName):
+                    let dst = ToolDetector.binDir.appendingPathComponent(binaryName)
+                    try FileManager.default.removeItem(at: dst)
+                    await MainActor.run {
+                        self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
+                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    }
+                case .downloadJar(_, let jarName):
+                    let dst = ToolDetector.binDir.appendingPathComponent(jarName)
+                    try FileManager.default.removeItem(at: dst)
+                    await MainActor.run {
+                        self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
+                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    }
+                case .brew(let formula):
+                    try await runBrew(args: ["uninstall", formula], toolID: toolID)
+                    await MainActor.run {
+                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    }
+                default:
+                    await MainActor.run {
+                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    self.installLogs[toolID, default: []].append("Failed: \(error.localizedDescription)")
+                    self.tools[idx].status = self.detect(tool: self.tools[idx])
+                }
+            }
+        }
+    }
+
+    func install(toolID: String) {
+        guard let idx = tools.firstIndex(where: { $0.id == toolID }) else { return }
+        tools[idx].status = .installing
+        installLogs[toolID] = []
+
+        let method = tools[idx].installMethod
+        Task {
+            do {
+                switch method {
+                case .brew(let formula):
+                    try await runBrew(args: ["install", formula], toolID: toolID)
+                case .buildFromSource(let deps, let repo, let binaryName):
+                    try await buildFromSource(deps: deps, repo: repo, binaryName: binaryName, toolID: toolID)
+                case .downloadJar(let url, let jarName):
+                    try await downloadJar(urlString: url, jarName: jarName, toolID: toolID)
+                default:
+                    break
+                }
+                await MainActor.run {
+                    self.tools[idx].status = self.detect(tool: self.tools[idx])
+                }
+            } catch {
+                await MainActor.run {
+                    self.tools[idx].status = .installFailed(error.localizedDescription)
+                    self.installLogs[toolID, default: []].append("Failed: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    // MARK: - Private install steps
+
+    private func downloadJar(urlString: String, jarName: String, toolID: String) async throws {
+        let appendLog: @Sendable (String) -> Void = { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.installLogs[toolID, default: []].append(line)
+            }
+        }
+        appendLog("→ Downloading \(jarName)…")
+        guard let url = URL(string: urlString) else {
+            throw URLError(.badURL)
+        }
+        let (tmpURL, _) = try await URLSession.shared.download(from: url)
+        let binDir = ToolDetector.binDir
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let dst = binDir.appendingPathComponent(jarName)
+        try? FileManager.default.removeItem(at: dst)
+        try FileManager.default.moveItem(at: tmpURL, to: dst)
+        appendLog("✓ Installed to \(dst.path)")
+    }
+
+    private func runBrew(args: [String], toolID: String) async throws {
+        try await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: brewPath()),
+            arguments: args
+        ) { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.installLogs[toolID, default: []].append(line)
+            }
+        }
+    }
+
+    private func buildFromSource(deps: [String], repo: String, binaryName: String, toolID: String) async throws {
+        let appendLog: @Sendable (String) -> Void = { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.installLogs[toolID, default: []].append(line)
+            }
+        }
+
+        // 1. Install brew deps
+        if !deps.isEmpty {
+            appendLog("→ Installing dependencies: \(deps.joined(separator: ", "))")
+            try await runBrew(args: ["install"] + deps, toolID: toolID)
+        }
+
+        // 2. Clone into a temp directory
+        let buildDir = FileManager.default.temporaryDirectory.appendingPathComponent("MacMan-build-\(toolID)")
+        try? FileManager.default.removeItem(at: buildDir)
+        appendLog("→ Cloning \(repo)…")
+        try await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/git"),
+            arguments: ["clone", "--depth=1", repo, buildDir.path],
+            onOutput: appendLog
+        )
+
+        // 3. Build
+        appendLog("→ Building…")
+        try await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/make"),
+            arguments: [],
+            currentDirectory: buildDir,
+            onOutput: appendLog
+        )
+
+        // 4. Copy binary to MacMan bin dir
+        let binDir = ToolDetector.binDir
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let src = buildDir.appendingPathComponent(binaryName)
+        let dst = binDir.appendingPathComponent(binaryName)
+        try? FileManager.default.removeItem(at: dst)
+        try FileManager.default.copyItem(at: src, to: dst)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dst.path)
+        appendLog("✓ Installed to \(dst.path)")
+    }
+
+    // MARK: - Detection
+
     private func detect(tool: ManagedTool) -> ToolStatus {
+        // JAR tools use a different detection path
+        if case .downloadJar(_, let jarName) = tool.installMethod {
+            let jar = ToolDetector.binDir.appendingPathComponent(jarName)
+            if FileManager.default.fileExists(atPath: jar.path) {
+                return .found(jar)
+            }
+            return .missing
+        }
+
+        // 1. Bundled binary in app Resources
+        if let bundled = bundledBinary(named: tool.id) { return .found(bundled) }
+
+        // 2. Binary built and stored in MacMan support dir
+        let localBin = ToolDetector.binDir.appendingPathComponent(tool.id)
+        if FileManager.default.isExecutableFile(atPath: localBin.path) {
+            return .found(localBin)
+        }
+
+        // 3. Tool-specific hints (e.g. inside another app bundle)
         let hints: [String]
         switch tool.id {
         case "dolphin-tool":
@@ -58,37 +248,66 @@ final class ToolDetector: ObservableObject {
         return .missing
     }
 
+    private func bundledBinary(named name: String) -> URL? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: nil,
+                                        subdirectory: "Binaries") else { return nil }
+        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+    }
+
+    private func brewPath() -> String {
+        ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+            .first { FileManager.default.fileExists(atPath: $0) } ?? "/opt/homebrew/bin/brew"
+    }
+
+    // MARK: - Tool definitions
+
     private static func makeDefaultTools() -> [ManagedTool] {
         [
             ManagedTool(
                 id: "chdman",
                 displayName: "chdman",
-                brewFormula: "rom-tools",
-                installNote: "brew install rom-tools"
+                description: "Compress PS1, PS2, Dreamcast, Saturn, Sega CD disc images into CHD format",
+                installMethod: .brew(formula: "rom-tools")
             ),
             ManagedTool(
                 id: "dolphin-tool",
                 displayName: "DolphinTool",
-                brewFormula: nil,
-                installNote: "Install Dolphin.app from dolphin-emu.org"
+                description: "Convert GameCube and Wii ISOs to RVZ, GCZ, or WIA format",
+                installMethod: .downloadApp(
+                    url: "https://dolphin-emu.org/download/",
+                    hint: "DolphinTool is included inside Dolphin.app — download and install Dolphin, then refresh."
+                )
             ),
             ManagedTool(
                 id: "maxcso",
                 displayName: "maxcso",
-                brewFormula: nil,
-                installNote: "Build from github.com/unknownbrackets/maxcso"
+                description: "Compress PSP and PS2 ISOs to CSO/ZSO format",
+                installMethod: .buildFromSource(
+                    deps: ["libuv", "lz4", "libdeflate"],
+                    repo: "https://github.com/unknownbrackets/maxcso",
+                    binaryName: "maxcso"
+                )
             ),
             ManagedTool(
                 id: "xdelta3",
                 displayName: "xdelta3",
-                brewFormula: "xdelta",
-                installNote: "brew install xdelta"
+                description: "Apply and create XDelta ROM patches",
+                installMethod: .brew(formula: "xdelta")
             ),
             ManagedTool(
                 id: "ecm",
                 displayName: "ecm / unecm",
-                brewFormula: "ecm",
-                installNote: "brew install ecm"
+                description: "Decompress ECM-encoded PS1 disc images to BIN",
+                installMethod: .brew(formula: "ecm")
+            ),
+            ManagedTool(
+                id: "jwudtool",
+                displayName: "JWUDTool",
+                description: "Convert Wii U WUD/WUX images — compress, decompress, extract, decrypt (requires Java)",
+                installMethod: .downloadJar(
+                    url: "https://github.com/Maschell/JWUDTool/releases/download/0.4/JWUDTool-0.4.jar",
+                    jarName: "JWUDTool.jar"
+                )
             ),
         ]
     }

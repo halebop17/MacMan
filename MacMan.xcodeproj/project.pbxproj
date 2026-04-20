@@ -23,6 +23,9 @@
 		A014 /* ToolStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B014 /* ToolStatusView.swift */; };
 		A015 /* DropZoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B015 /* DropZoneView.swift */; };
 		A016 /* ConversionLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B016 /* ConversionLogView.swift */; };
+		A019 /* WiiUTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B019 /* WiiUTool.swift */; };
+		A020 /* WiiUConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* WiiUConvertView.swift */; };
+		A017 /* Binaries in Resources */ = {isa = PBXBuildFile; fileRef = B017 /* Binaries */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,7 +45,10 @@
 		B014 /* ToolStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolStatusView.swift; sourceTree = "<group>"; };
 		B015 /* DropZoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZoneView.swift; sourceTree = "<group>"; };
 		B016 /* ConversionLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionLogView.swift; sourceTree = "<group>"; };
+		B019 /* WiiUTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiiUTool.swift; sourceTree = "<group>"; };
+		B020 /* WiiUConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiiUConvertView.swift; sourceTree = "<group>"; };
 		PROD1 /* MacMan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B017 /* Binaries */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Binaries; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -69,6 +75,7 @@
 				COREGROUP /* Core */,
 				TOOLSGROUP /* Tools */,
 				VIEWSGROUP /* Views */,
+				RESGROUP /* Resources */,
 			);
 			path = MacMan;
 			sourceTree = "<group>";
@@ -90,6 +97,7 @@
 				B007 /* DolphinTool.swift */,
 				B008 /* MaxCSO.swift */,
 				B009 /* Patcher.swift */,
+				B019 /* WiiUTool.swift */,
 			);
 			path = Tools;
 			sourceTree = "<group>";
@@ -105,8 +113,17 @@
 				B014 /* ToolStatusView.swift */,
 				B015 /* DropZoneView.swift */,
 				B016 /* ConversionLogView.swift */,
+				B020 /* WiiUConvertView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		RESGROUP /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B017 /* Binaries */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -176,6 +193,8 @@
 				A014 /* ToolStatusView.swift in Sources */,
 				A015 /* DropZoneView.swift in Sources */,
 				A016 /* ConversionLogView.swift in Sources */,
+				A019 /* WiiUTool.swift in Sources */,
+				A020 /* WiiUConvertView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -194,7 +213,9 @@
 		RESOURCESPHASE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+				A017 /* Binaries in Resources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */

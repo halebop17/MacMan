@@ -3,6 +3,7 @@ import Foundation
 enum CHDManOperation {
     case createFromBinCue(cue: URL, output: URL)
     case createFromISO(iso: URL, output: URL)
+    case extractToCue(chd: URL, cueOutput: URL, binOutput: URL)
     case extractToISO(chd: URL, output: URL)
     case verify(chd: URL)
     case info(chd: URL)
@@ -29,8 +30,10 @@ struct CHDManTool {
             return ["createcd", "-i", cue.path, "-o", output.path]
         case .createFromISO(let iso, let output):
             return ["createcd", "-i", iso.path, "-o", output.path]
+        case .extractToCue(let chd, let cueOutput, let binOutput):
+            return ["extractcd", "-i", chd.path, "-o", cueOutput.path, "-ob", binOutput.path]
         case .extractToISO(let chd, let output):
-            return ["extractcd", "-i", chd.path, "-ob", output.deletingPathExtension().appendingPathExtension("bin").path, "-o", output.path]
+            return ["extractcd", "-i", chd.path, "-o", output.path]
         case .verify(let chd):
             return ["verify", "-i", chd.path]
         case .info(let chd):

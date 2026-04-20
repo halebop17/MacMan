@@ -3,6 +3,7 @@ import SwiftUI
 enum SidebarItem: String, CaseIterable, Identifiable {
     case chd = "CHD"
     case rvz = "RVZ / GCZ"
+    case wiiu = "Wii U"
     case cso = "CSO / ZSO"
     case patch = "Patch ROM"
     case toolStatus = "Tool Status"
@@ -13,6 +14,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .chd: return "opticaldisc"
         case .rvz: return "gamecontroller"
+        case .wiiu: return "tv"
         case .cso: return "memorychip"
         case .patch: return "bandage"
         case .toolStatus: return "wrench.and.screwdriver"
@@ -23,6 +25,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .chd: return "PS1 · PS2 · Dreamcast · Saturn"
         case .rvz: return "GameCube · Wii"
+        case .wiiu: return "WUD · WUX · Extract · Decrypt"
         case .cso: return "PSP"
         case .patch: return "IPS · BPS · XDelta"
         case .toolStatus: return "Check installed tools"
@@ -48,6 +51,8 @@ struct ContentView: View {
                 CHDConvertView(detector: detector)
             case .rvz:
                 RVZConvertView(detector: detector)
+            case .wiiu:
+                WiiUConvertView(detector: detector)
             case .cso:
                 CSOConvertView(detector: detector)
             case .patch:
@@ -57,6 +62,9 @@ struct ContentView: View {
             }
         }
         .onAppear { detector.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            detector.refresh()
+        }
     }
 }
 
