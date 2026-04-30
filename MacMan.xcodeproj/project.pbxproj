@@ -25,6 +25,14 @@
 		A016 /* ConversionLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B016 /* ConversionLogView.swift */; };
 		A019 /* WiiUTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B019 /* WiiUTool.swift */; };
 		A020 /* WiiUConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* WiiUConvertView.swift */; };
+		A021 /* EcmTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021 /* EcmTool.swift */; };
+		A022 /* WitTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* WitTool.swift */; };
+		A023 /* NKitTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B023 /* NKitTool.swift */; };
+		A024 /* RomVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B024 /* RomVerifier.swift */; };
+		A025 /* EcmConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B025 /* EcmConvertView.swift */; };
+		A026 /* WBFSConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B026 /* WBFSConvertView.swift */; };
+		A027 /* NKitConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B027 /* NKitConvertView.swift */; };
+		A028 /* VerifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B028 /* VerifyView.swift */; };
 		A017 /* Binaries in Resources */ = {isa = PBXBuildFile; fileRef = B017 /* Binaries */; };
 /* End PBXBuildFile section */
 
@@ -47,6 +55,14 @@
 		B016 /* ConversionLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionLogView.swift; sourceTree = "<group>"; };
 		B019 /* WiiUTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiiUTool.swift; sourceTree = "<group>"; };
 		B020 /* WiiUConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiiUConvertView.swift; sourceTree = "<group>"; };
+		B021 /* EcmTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcmTool.swift; sourceTree = "<group>"; };
+		B022 /* WitTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WitTool.swift; sourceTree = "<group>"; };
+		B023 /* NKitTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NKitTool.swift; sourceTree = "<group>"; };
+		B024 /* RomVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RomVerifier.swift; sourceTree = "<group>"; };
+		B025 /* EcmConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcmConvertView.swift; sourceTree = "<group>"; };
+		B026 /* WBFSConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WBFSConvertView.swift; sourceTree = "<group>"; };
+		B027 /* NKitConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NKitConvertView.swift; sourceTree = "<group>"; };
+		B028 /* VerifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerifyView.swift; sourceTree = "<group>"; };
 		PROD1 /* MacMan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B017 /* Binaries */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Binaries; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -98,6 +114,10 @@
 				B008 /* MaxCSO.swift */,
 				B009 /* Patcher.swift */,
 				B019 /* WiiUTool.swift */,
+				B021 /* EcmTool.swift */,
+				B022 /* WitTool.swift */,
+				B023 /* NKitTool.swift */,
+				B024 /* RomVerifier.swift */,
 			);
 			path = Tools;
 			sourceTree = "<group>";
@@ -114,6 +134,10 @@
 				B015 /* DropZoneView.swift */,
 				B016 /* ConversionLogView.swift */,
 				B020 /* WiiUConvertView.swift */,
+				B025 /* EcmConvertView.swift */,
+				B026 /* WBFSConvertView.swift */,
+				B027 /* NKitConvertView.swift */,
+				B028 /* VerifyView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -195,6 +219,14 @@
 				A016 /* ConversionLogView.swift in Sources */,
 				A019 /* WiiUTool.swift in Sources */,
 				A020 /* WiiUConvertView.swift in Sources */,
+				A021 /* EcmTool.swift in Sources */,
+				A022 /* WitTool.swift in Sources */,
+				A023 /* NKitTool.swift in Sources */,
+				A024 /* RomVerifier.swift in Sources */,
+				A025 /* EcmConvertView.swift in Sources */,
+				A026 /* WBFSConvertView.swift in Sources */,
+				A027 /* NKitConvertView.swift in Sources */,
+				A028 /* VerifyView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -299,7 +299,7 @@ struct MissingToolBanner: View {
                     .controlSize(.small)
             }
         case .downloadApp(let url, _):
-            Button("Get Dolphin") {
+            Button("Open Download Page") {
                 if let u = URL(string: url) { NSWorkspace.shared.open(u) }
             }
             .buttonStyle(.borderedProminent)

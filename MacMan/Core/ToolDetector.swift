@@ -90,6 +90,13 @@ final class ToolDetector: ObservableObject {
                     await MainActor.run {
                         self.tools[idx].status = self.detect(tool: self.tools[idx])
                     }
+                case .downloadApp where tool.id == "nkit":
+                    let dst = ToolDetector.binDir.appendingPathComponent("NKit.exe")
+                    try FileManager.default.removeItem(at: dst)
+                    await MainActor.run {
+                        self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
+                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    }
                 default:
                     await MainActor.run {
                         self.tools[idx].status = self.detect(tool: self.tools[idx])
@@ -221,6 +228,15 @@ final class ToolDetector: ObservableObject {
             return .missing
         }
 
+        // NKit ships as NKit.exe and runs under Mono — look for the .exe in bin
+        if tool.id == "nkit" {
+            let exe = ToolDetector.binDir.appendingPathComponent("NKit.exe")
+            if FileManager.default.fileExists(atPath: exe.path) {
+                return .found(exe)
+            }
+            return .missing
+        }
+
         // 1. Bundled binary in app Resources
         if let bundled = bundledBinary(named: tool.id) { return .found(bundled) }
 
@@ -299,6 +315,35 @@ final class ToolDetector: ObservableObject {
                 displayName: "ecm / unecm",
                 description: "Decompress ECM-encoded PS1 disc images to BIN",
                 installMethod: .brew(formula: "ecm")
+            ),
+            ManagedTool(
+                id: "flips",
+                displayName: "Flips",
+                description: "Apply IPS and BPS ROM patches (Floating IPS)",
+                installMethod: .buildFromSource(
+                    deps: [],
+                    repo: "https://github.com/Alcaro/Flips",
+                    binaryName: "flips"
+                )
+            ),
+            ManagedTool(
+                id: "wit",
+                displayName: "wit (Wiimms ISO Tools)",
+                description: "Convert and split GameCube/Wii ISO ↔ WBFS ↔ CISO ↔ WDF",
+                installMethod: .buildFromSource(
+                    deps: [],
+                    repo: "https://github.com/Wiimm/wiimms-iso-tools",
+                    binaryName: "wit"
+                )
+            ),
+            ManagedTool(
+                id: "nkit",
+                displayName: "NKit",
+                description: "Convert GameCube/Wii images to NKit lossless preservation format (requires Mono)",
+                installMethod: .downloadApp(
+                    url: "https://github.com/Nanook/NKit/releases",
+                    hint: "Download NKit.exe and place it in ~/Library/Application Support/MacMan/bin. Requires Mono (brew install mono)."
+                )
             ),
             ManagedTool(
                 id: "jwudtool",

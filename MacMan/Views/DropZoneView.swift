@@ -51,10 +51,7 @@ struct DropZoneView: View {
                 var urls: [URL] = []
                 for provider in providers {
                     if let url = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? URL {
-                        let ext = url.pathExtension.lowercased()
-                        if acceptedExtensions.contains(ext) {
-                            urls.append(url)
-                        }
+                        if accepts(url) { urls.append(url) }
                     }
                 }
                 await MainActor.run {
@@ -74,10 +71,16 @@ struct DropZoneView: View {
         let utTypes = acceptedExtensions.compactMap { UTType(filenameExtension: $0) }
         if !utTypes.isEmpty { panel.allowedContentTypes = utTypes }
         if panel.runModal() == .OK {
-            let filtered = panel.urls.filter { acceptedExtensions.contains($0.pathExtension.lowercased()) }
+            let filtered = panel.urls.filter { accepts($0) }
             droppedURLs.append(contentsOf: filtered)
             if !filtered.isEmpty { onDrop(filtered) }
         }
+    }
+
+    // An empty acceptedExtensions list means "accept any file".
+    private func accepts(_ url: URL) -> Bool {
+        guard !acceptedExtensions.isEmpty else { return true }
+        return acceptedExtensions.contains(url.pathExtension.lowercased())
     }
 }
 

@@ -3,9 +3,13 @@ import SwiftUI
 enum SidebarItem: String, CaseIterable, Identifiable {
     case chd = "CHD"
     case rvz = "RVZ / GCZ"
+    case nkit = "NKit"
+    case wbfs = "WBFS / ISO"
     case wiiu = "Wii U"
     case cso = "CSO / ZSO"
+    case ecm = "ECM"
     case patch = "Patch ROM"
+    case verify = "Verify ROM"
     case toolStatus = "Tool Status"
 
     var id: String { rawValue }
@@ -14,9 +18,13 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .chd: return "opticaldisc"
         case .rvz: return "gamecontroller"
+        case .nkit: return "shippingbox"
+        case .wbfs: return "externaldrive"
         case .wiiu: return "tv"
         case .cso: return "memorychip"
+        case .ecm: return "square.stack.3d.down.right"
         case .patch: return "bandage"
+        case .verify: return "checkmark.seal"
         case .toolStatus: return "wrench.and.screwdriver"
         }
     }
@@ -24,10 +32,14 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .chd: return "PS1 · PS2 · Dreamcast · Saturn"
-        case .rvz: return "GameCube · Wii"
+        case .rvz: return "GameCube · Wii (Dolphin)"
+        case .nkit: return "GameCube · Wii preservation"
+        case .wbfs: return "Wii ISO ↔ WBFS · split for FAT32"
         case .wiiu: return "WUD · WUX · Extract · Decrypt"
         case .cso: return "PSP"
+        case .ecm: return "PS1 BIN compression"
         case .patch: return "IPS · BPS · XDelta"
+        case .verify: return "Hash · No-Intro · Redump"
         case .toolStatus: return "Check installed tools"
         }
     }
@@ -51,12 +63,20 @@ struct ContentView: View {
                 CHDConvertView(detector: detector)
             case .rvz:
                 RVZConvertView(detector: detector)
+            case .nkit:
+                NKitConvertView(detector: detector)
+            case .wbfs:
+                WBFSConvertView(detector: detector)
             case .wiiu:
                 WiiUConvertView(detector: detector)
             case .cso:
                 CSOConvertView(detector: detector)
+            case .ecm:
+                EcmConvertView(detector: detector)
             case .patch:
                 PatchView(detector: detector)
+            case .verify:
+                VerifyView()
             case .toolStatus:
                 ToolStatusView(detector: detector)
             }
