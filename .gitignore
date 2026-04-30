@@ -1,6 +1,7 @@
 # Xcode
 .DS_Store
 build/
+docs/
 DerivedData/
 *.xcuserstate
 *.xcuserdata
@@ -23,3 +24,7 @@ MacMan.xcodeproj/project.xcworkspace/xcuserdata/
 *.app
 *.ipa
 *.dSYM
+*.dmg
+
+# DMG build staging folder (contains a fresh app copy at build time)
+dmg/
