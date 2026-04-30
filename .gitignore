@@ -11,6 +11,8 @@ DerivedData/
 *.xcworkspace/xcuserdata/
 *.xcodeproj/xcuserdata/
 MacMan.xcodeproj/project.xcworkspace/xcuserdata/
+dmg-background.png
+dmg-settings.py
 
 # macOS
 *.swp
