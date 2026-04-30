@@ -70,9 +70,13 @@ final class ToolRunner {
             stderrPipe.fileHandleForReading.readabilityHandler = { handle in
                 let data = handle.availableData
                 guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+                // Many CLI tools (chdman, ffmpeg, etc.) write progress messages
+                // to stderr. Stream them as normal log output — the actual
+                // success/failure is signalled by the exit code and the
+                // ✓/✗ line appended by the calling view.
                 for line in text.components(separatedBy: "\n") where !line.isEmpty {
                     collector.appendStderr(line)
-                    onOutput("[err] \(line)")
+                    onOutput(line)
                 }
             }
 
