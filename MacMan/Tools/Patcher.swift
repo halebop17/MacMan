@@ -24,6 +24,7 @@ enum PatchFormat: String, CaseIterable, Identifiable {
 struct XDeltaTool {
     let executableURL: URL
 
+    @discardableResult
     func apply(
         patch: URL,
         source: URL,
@@ -36,19 +37,6 @@ struct XDeltaTool {
             onOutput: onOutput
         )
     }
-
-    func create(
-        source: URL,
-        target: URL,
-        output: URL,
-        onOutput: @escaping @Sendable (String) -> Void = { _ in }
-    ) async throws -> ToolOutput {
-        try await ToolRunner.run(
-            executableURL: executableURL,
-            arguments: ["-e", "-s", source.path, target.path, output.path],
-            onOutput: onOutput
-        )
-    }
 }
 
 // Floating IPS — handles IPS and BPS patches.
@@ -56,6 +44,7 @@ struct XDeltaTool {
 struct FlipsTool {
     let executableURL: URL
 
+    @discardableResult
     func apply(
         patch: URL,
         source: URL,
@@ -65,21 +54,6 @@ struct FlipsTool {
         try await ToolRunner.run(
             executableURL: executableURL,
             arguments: ["--apply", patch.path, source.path, output.path],
-            onOutput: onOutput
-        )
-    }
-
-    func create(
-        source: URL,
-        target: URL,
-        output: URL,
-        format: PatchFormat,
-        onOutput: @escaping @Sendable (String) -> Void = { _ in }
-    ) async throws -> ToolOutput {
-        let formatFlag = format == .bps ? "--create" : "--create-ips"
-        return try await ToolRunner.run(
-            executableURL: executableURL,
-            arguments: [formatFlag, source.path, target.path, output.path],
             onOutput: onOutput
         )
     }

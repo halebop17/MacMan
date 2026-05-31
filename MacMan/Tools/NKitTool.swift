@@ -17,6 +17,7 @@ struct NKitTool {
     let monoURL: URL
     let exeURL: URL
 
+    @discardableResult
     func run(
         operation: NKitOperation,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }
@@ -42,22 +43,5 @@ struct NKitTool {
         return candidates
             .map { URL(fileURLWithPath: $0) }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-    }
-
-    /// NKit writes output alongside the input — this returns the expected output URL.
-    static func expectedOutputURL(for input: URL, operation: NKitOperation) -> URL {
-        let dir = input.deletingLastPathComponent()
-        let stem = input.deletingPathExtension().lastPathComponent
-        switch operation {
-        case .convertToNKit:
-            // foo.iso → foo.nkit.iso (NKit's default output naming)
-            return dir.appendingPathComponent("\(stem).nkit.\(input.pathExtension)")
-        case .recoverToISO:
-            // foo.nkit.iso → foo.iso
-            let stripped = stem.replacingOccurrences(of: ".nkit", with: "")
-            return dir.appendingPathComponent("\(stripped).\(input.pathExtension)")
-        case .verify:
-            return input
-        }
     }
 }

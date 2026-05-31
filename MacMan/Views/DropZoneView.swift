@@ -3,7 +3,6 @@ import UniformTypeIdentifiers
 
 struct DropZoneView: View {
     let acceptedExtensions: [String]
-    let onDrop: ([URL]) -> Void
     @Binding var droppedURLs: [URL]
 
     @State private var isTargeted = false
@@ -54,10 +53,7 @@ struct DropZoneView: View {
                         if accepts(url) { urls.append(url) }
                     }
                 }
-                await MainActor.run {
-                    droppedURLs.append(contentsOf: urls)
-                    if !urls.isEmpty { onDrop(urls) }
-                }
+                await MainActor.run { add(urls) }
             }
             return true
         }
@@ -71,10 +67,15 @@ struct DropZoneView: View {
         let utTypes = acceptedExtensions.compactMap { UTType(filenameExtension: $0) }
         if !utTypes.isEmpty { panel.allowedContentTypes = utTypes }
         if panel.runModal() == .OK {
-            let filtered = panel.urls.filter { accepts($0) }
-            droppedURLs.append(contentsOf: filtered)
-            if !filtered.isEmpty { onDrop(filtered) }
+            add(panel.urls.filter { accepts($0) })
         }
+    }
+
+    // Append only files not already in the list, preserving order.
+    private func add(_ urls: [URL]) {
+        let fresh = urls.filter { !droppedURLs.contains($0) }
+        guard !fresh.isEmpty else { return }
+        droppedURLs.append(contentsOf: fresh)
     }
 
     // An empty acceptedExtensions list means "accept any file".

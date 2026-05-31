@@ -7,6 +7,7 @@ struct EcmTool {
     let ecmURL: URL
     let unecmURL: URL
 
+    @discardableResult
     func compress(
         input: URL,
         output: URL,
@@ -19,6 +20,7 @@ struct EcmTool {
         )
     }
 
+    @discardableResult
     func decompress(
         input: URL,
         output: URL,

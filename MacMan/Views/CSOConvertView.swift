@@ -8,7 +8,8 @@ struct CSOConvertView: View {
     @State private var compressionLevel: Int = 9
     @State private var decompress = false
     @State private var isRunning = false
-    @State private var logLines: [String] = []
+    @StateObject private var logBuffer = LogBuffer()
+    @State private var currentTask: Task<Void, Never>? = nil
     @State private var progress: Double = 0
     @State private var statusMessage = ""
 
@@ -28,7 +29,6 @@ struct CSOConvertView: View {
 
                     DropZoneView(
                         acceptedExtensions: decompress ? ["cso", "zso"] : ["iso"],
-                        onDrop: { _ in },
                         droppedURLs: $inputFiles
                     )
 
@@ -52,7 +52,7 @@ struct CSOConvertView: View {
 
                     outputDirRow
 
-                    if !logLines.isEmpty { ConversionLogView(lines: logLines) }
+                    if !logBuffer.lines.isEmpty { ConversionLogView(lines: logBuffer.lines) }
                     if isRunning {
                         ProgressView(value: progress).progressViewStyle(.linear)
                         Text(statusMessage).font(.caption).foregroundStyle(.secondary)
@@ -60,7 +60,10 @@ struct CSOConvertView: View {
 
                     HStack {
                         Spacer()
-                        Button("Clear") { inputFiles = []; logLines = []; statusMessage = "" }.disabled(isRunning)
+                        Button("Clear") { inputFiles = []; logBuffer.clear(); statusMessage = "" }.disabled(isRunning)
+                        if isRunning {
+                            Button("Cancel") { currentTask?.cancel() }
+                        }
                         Button(decompress ? "Decompress" : "Compress") { convert() }
                             .buttonStyle(.borderedProminent)
                             .disabled(inputFiles.isEmpty || tool == nil || isRunning)
@@ -99,29 +102,27 @@ struct CSOConvertView: View {
 
     private func convert() {
         guard let tool else { return }
-        isRunning = true; logLines = []; progress = 0
-        Task {
+        isRunning = true; logBuffer.clear(); progress = 0
+        currentTask = Task {
+            let log = logBuffer
             let total = Double(inputFiles.count)
             for (i, url) in inputFiles.enumerated() {
+                if Task.isCancelled { break }
                 let output = MaxCSOTool.outputURL(for: url, decompress: decompress, outputDir: outputDir)
                 await MainActor.run { statusMessage = "Processing \(url.lastPathComponent)…" }
                 do {
                     if decompress {
-                        try await tool.decompress(input: url, output: output) { line in
-                            Task { @MainActor in logLines.append(line) }
-                        }
+                        try await tool.decompress(input: url, output: output) { log.append($0) }
                     } else {
-                        try await tool.compress(input: url, output: output, level: compressionLevel) { line in
-                            Task { @MainActor in logLines.append(line) }
-                        }
+                        try await tool.compress(input: url, output: output, level: compressionLevel) { log.append($0) }
                     }
-                    await MainActor.run { logLines.append("✓ \(output.lastPathComponent)") }
+                    logBuffer.append("✓ \(output.lastPathComponent)")
                 } catch {
-                    await MainActor.run { logLines.append("✗ \(url.lastPathComponent): \(error.localizedDescription)") }
+                    logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }
                 await MainActor.run { progress = Double(i + 1) / total }
             }
-            await MainActor.run { isRunning = false; statusMessage = "Done" }
+            await MainActor.run { isRunning = false; statusMessage = Task.isCancelled ? "Cancelled" : "Done"; currentTask = nil }
         }
     }
 }

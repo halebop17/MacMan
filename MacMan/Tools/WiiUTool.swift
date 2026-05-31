@@ -30,6 +30,7 @@ struct WiiUTool {
     /// Optional game.key file (16-byte key file)
     var gameKeyURL: URL?
 
+    @discardableResult
     func run(
         operation: WiiUOperation,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }
@@ -78,7 +79,7 @@ struct WiiUTool {
             args += ["-in", input.path, "-out", output.path, "-decrypt"]
 
         case .verify(let input):
-            args += ["-in", input.path, "-verify", input.path]
+            args += ["-verify", input.path]
 
         case .compare(let input1, let input2):
             args += ["-verify", "\(input1.path)|\(input2.path)"]

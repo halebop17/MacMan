@@ -114,7 +114,7 @@ struct ToolStatusRow: View {
             case .downloadApp(_, let hint):
                 installBadge(icon: "ℹ️", text: hint, color: .blue)
 
-            case .downloadJar(let url, let jarName):
+            case .downloadJar(_, let jarName):
                 installBadge(icon: "☕️", text: "Downloads \(jarName) from GitHub (requires Java)", color: .indigo)
 
             case .notAvailableOnMac:
@@ -217,7 +217,7 @@ struct ToolStatusRow: View {
                     ForEach(Array(logs.enumerated()), id: \.offset) { i, line in
                         Text(line)
                             .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(line.hasPrefix("[err]") || line.hasPrefix("Failed") ? .red : .primary)
+                            .foregroundStyle(line.hasPrefix("✗") || line.hasPrefix("Failed") ? .red : .primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id(i)
                     }

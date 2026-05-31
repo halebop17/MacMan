@@ -32,7 +32,7 @@ struct ConversionLogView: View {
                             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                                 Text(line)
                                     .font(.system(.caption, design: .monospaced))
-                                    .foregroundStyle(line.hasPrefix("[err]") ? .red : .primary)
+                                    .foregroundStyle(line.hasPrefix("✗") ? .red : (line.hasPrefix("✓") ? .green : .primary))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .id(i)
                             }

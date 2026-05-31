@@ -55,7 +55,8 @@ struct WiiUConvertView: View {
     @State private var commonKeyURL: URL? = nil
     @State private var gameKeyURL: URL? = nil
     @State private var isRunning = false
-    @State private var logLines: [String] = []
+    @StateObject private var logBuffer = LogBuffer()
+    @State private var currentTask: Task<Void, Never>? = nil
     @State private var progress: Double = 0
     @State private var statusMessage = ""
 
@@ -97,7 +98,7 @@ struct WiiUConvertView: View {
                             }
                             .pickerStyle(.menu)
                             .labelsHidden()
-                            .onChange(of: mode) { _, _ in inputFiles = []; logLines = []; statusMessage = "" }
+                            .onChange(of: mode) { _, _ in inputFiles = []; logBuffer.clear(); statusMessage = "" }
 
                             Text(mode.description)
                                 .font(.caption)
@@ -108,7 +109,6 @@ struct WiiUConvertView: View {
 
                     DropZoneView(
                         acceptedExtensions: mode.acceptedInputExtensions,
-                        onDrop: { _ in },
                         droppedURLs: $inputFiles
                     )
 
@@ -118,8 +118,8 @@ struct WiiUConvertView: View {
                         outputDirPicker
                     }
 
-                    if !logLines.isEmpty {
-                        ConversionLogView(lines: logLines)
+                    if !logBuffer.lines.isEmpty {
+                        ConversionLogView(lines: logBuffer.lines)
                     }
 
                     if isRunning {
@@ -131,9 +131,13 @@ struct WiiUConvertView: View {
                     HStack {
                         Spacer()
                         Button("Clear") {
-                            inputFiles = []; logLines = []; statusMessage = ""
+                            inputFiles = []; logBuffer.clear(); statusMessage = ""
                         }
                         .disabled(isRunning)
+
+                        if isRunning {
+                            Button("Cancel") { currentTask?.cancel() }
+                        }
 
                         Button(actionLabel) { run() }
                             .buttonStyle(.borderedProminent)
@@ -273,11 +277,13 @@ struct WiiUConvertView: View {
 
     private func run() {
         guard let tool else { return }
-        isRunning = true; logLines = []; progress = 0
+        isRunning = true; logBuffer.clear(); progress = 0
 
-        Task {
+        currentTask = Task {
+            let log = logBuffer
             let total = Double(inputFiles.count)
             for (i, url) in inputFiles.enumerated() {
+                if Task.isCancelled { break }
                 await MainActor.run { statusMessage = "Processing \(url.lastPathComponent)…" }
 
                 let op: WiiUOperation
@@ -308,9 +314,7 @@ struct WiiUConvertView: View {
                 }
 
                 do {
-                    try await tool.run(operation: op) { line in
-                        Task { @MainActor in logLines.append(line) }
-                    }
+                    try await tool.run(operation: op) { log.append($0) }
                     let successLabel: String
                     switch mode {
                     case .compressToWUX:   successLabel = WiiUTool.compressedURL(for: url, outputDir: outputDir).lastPathComponent
@@ -318,13 +322,13 @@ struct WiiUConvertView: View {
                     case .verify:          successLabel = "\(url.lastPathComponent) verified OK"
                     default:               successLabel = WiiUTool.extractionDir(for: url, outputDir: outputDir).lastPathComponent + "/"
                     }
-                    await MainActor.run { logLines.append("✓ \(successLabel)") }
+                    logBuffer.append("✓ \(successLabel)")
                 } catch {
-                    await MainActor.run { logLines.append("✗ \(url.lastPathComponent): \(error.localizedDescription)") }
+                    logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }
                 await MainActor.run { progress = Double(i + 1) / total }
             }
-            await MainActor.run { isRunning = false; statusMessage = "Done" }
+            await MainActor.run { isRunning = false; statusMessage = Task.isCancelled ? "Cancelled" : "Done"; currentTask = nil }
         }
     }
 }

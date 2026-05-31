@@ -9,7 +9,8 @@ struct RVZConvertView: View {
     @State private var compression: CompressionType = .zstd
     @State private var compressionLevel: Int = 5
     @State private var isRunning = false
-    @State private var logLines: [String] = []
+    @StateObject private var logBuffer = LogBuffer()
+    @State private var currentTask: Task<Void, Never>? = nil
     @State private var progress: Double = 0
     @State private var statusMessage = ""
 
@@ -29,14 +30,13 @@ struct RVZConvertView: View {
 
                     DropZoneView(
                         acceptedExtensions: ["iso", "gcm", "gcz", "rvz", "wia", "wbfs"],
-                        onDrop: { _ in },
                         droppedURLs: $inputFiles
                     )
 
                     formatOptions
                     outputDirPicker
 
-                    if !logLines.isEmpty { ConversionLogView(lines: logLines) }
+                    if !logBuffer.lines.isEmpty { ConversionLogView(lines: logBuffer.lines) }
                     if isRunning {
                         ProgressView(value: progress).progressViewStyle(.linear)
                         Text(statusMessage).font(.caption).foregroundStyle(.secondary)
@@ -44,8 +44,11 @@ struct RVZConvertView: View {
 
                     HStack {
                         Spacer()
-                        Button("Clear") { inputFiles = []; logLines = []; statusMessage = "" }
+                        Button("Clear") { inputFiles = []; logBuffer.clear(); statusMessage = "" }
                             .disabled(isRunning)
+                        if isRunning {
+                            Button("Cancel") { currentTask?.cancel() }
+                        }
                         Button("Convert") { convert() }
                             .buttonStyle(.borderedProminent)
                             .disabled(inputFiles.isEmpty || tool == nil || isRunning)
@@ -119,23 +122,23 @@ struct RVZConvertView: View {
 
     private func convert() {
         guard let tool else { return }
-        isRunning = true; logLines = []; progress = 0
-        Task {
+        isRunning = true; logBuffer.clear(); progress = 0
+        currentTask = Task {
+            let log = logBuffer
             let total = Double(inputFiles.count)
             for (i, url) in inputFiles.enumerated() {
+                if Task.isCancelled { break }
                 let output = DolphinTool.outputURL(for: url, format: format, outputDir: outputDir)
                 await MainActor.run { statusMessage = "Converting \(url.lastPathComponent)…" }
                 do {
-                    try await tool.convert(input: url, output: output, format: format, compression: compression, compressionLevel: compressionLevel) { line in
-                        Task { @MainActor in logLines.append(line) }
-                    }
-                    await MainActor.run { logLines.append("✓ \(output.lastPathComponent)") }
+                    try await tool.convert(input: url, output: output, format: format, compression: compression, compressionLevel: compressionLevel) { log.append($0) }
+                    logBuffer.append("✓ \(output.lastPathComponent)")
                 } catch {
-                    await MainActor.run { logLines.append("✗ \(url.lastPathComponent): \(error.localizedDescription)") }
+                    logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }
                 await MainActor.run { progress = Double(i + 1) / total }
             }
-            await MainActor.run { isRunning = false; statusMessage = "Done" }
+            await MainActor.run { isRunning = false; statusMessage = Task.isCancelled ? "Cancelled" : "Done"; currentTask = nil }
         }
     }
 }

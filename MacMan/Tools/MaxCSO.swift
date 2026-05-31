@@ -3,6 +3,7 @@ import Foundation
 struct MaxCSOTool {
     let executableURL: URL
 
+    @discardableResult
     func compress(
         input: URL,
         output: URL,
@@ -16,6 +17,7 @@ struct MaxCSOTool {
         )
     }
 
+    @discardableResult
     func decompress(
         input: URL,
         output: URL,

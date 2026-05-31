@@ -24,12 +24,22 @@ struct CHDConvertView: View {
         }
     }
 
+    // CHD distinguishes CD- and DVD-based media; an .iso can be either, so the
+    // user picks. chdman's `createcd` rejects DVD-sized images and vice versa.
+    enum DiscType: String, CaseIterable, Identifiable {
+        case cd = "CD"
+        case dvd = "DVD"
+        var id: String { rawValue }
+    }
+
     @State private var mode: Mode = .toCHD
     @State private var extractionFormat: ExtractionFormat = .binCue
+    @State private var discType: DiscType = .cd
     @State private var inputFiles: [URL] = []
     @State private var outputDir: URL? = nil
     @State private var isRunning = false
-    @State private var logLines: [String] = []
+    @StateObject private var logBuffer = LogBuffer()
+    @State private var currentTask: Task<Void, Never>? = nil
     @State private var progress: Double = 0
     @State private var statusMessage = ""
 
@@ -92,8 +102,23 @@ struct CHDConvertView: View {
                     .pickerStyle(.segmented)
                     .onChange(of: mode) { _, _ in
                         inputFiles = []
-                        logLines = []
+                        logBuffer.clear()
                         statusMessage = ""
+                    }
+
+                    if mode == .toCHD {
+                        GroupBox("Disc type (for ISO input)") {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Picker("Disc type", selection: $discType) {
+                                    ForEach(DiscType.allCases) { Text($0.rawValue).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+                                Text("Choose DVD for PS2 / GameCube / Wii ISOs; CD for PS1 · Saturn · Dreamcast · Sega CD. Bin/Cue and GDI inputs are always treated as CD.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
                     }
 
                     if mode == .fromCHD {
@@ -110,14 +135,13 @@ struct CHDConvertView: View {
 
                     DropZoneView(
                         acceptedExtensions: acceptedExtensions,
-                        onDrop: { _ in },
                         droppedURLs: $inputFiles
                     )
 
                     outputDirPicker
 
-                    if !logLines.isEmpty {
-                        ConversionLogView(lines: logLines)
+                    if !logBuffer.lines.isEmpty {
+                        ConversionLogView(lines: logBuffer.lines)
                     }
 
                     if isRunning {
@@ -130,10 +154,14 @@ struct CHDConvertView: View {
                         Spacer()
                         Button("Clear") {
                             inputFiles = []
-                            logLines = []
+                            logBuffer.clear()
                             statusMessage = ""
                         }
                         .disabled(isRunning)
+
+                        if isRunning {
+                            Button("Cancel") { currentTask?.cancel() }
+                        }
 
                         Button(buttonLabel) { convert() }
                             .buttonStyle(.borderedProminent)
@@ -185,21 +213,25 @@ struct CHDConvertView: View {
     private func convert() {
         guard let tool else { return }
         isRunning = true
-        logLines = []
+        logBuffer.clear()
         progress = 0
 
-        Task {
+        currentTask = Task {
+            let log = logBuffer
             let total = Double(inputFiles.count)
             for (i, url) in inputFiles.enumerated() {
+                if Task.isCancelled { break }
                 await MainActor.run {
                     statusMessage = mode == .toCHD ? "Converting \(url.lastPathComponent)…" : "Extracting \(url.lastPathComponent)…"
                 }
                 let op: CHDManOperation
                 if mode == .toCHD {
                     let output = CHDManTool.outputURL(for: url, outputDir: outputDir)
-                    op = url.pathExtension.lowercased() == "cue"
-                        ? .createFromBinCue(cue: url, output: output)
-                        : .createFromISO(iso: url, output: output)
+                    // Bin/Cue and GDI are CD-only; an ISO follows the disc-type picker.
+                    let isISO = url.pathExtension.lowercased() == "iso"
+                    op = (isISO && discType == .dvd)
+                        ? .createDVD(input: url, output: output)
+                        : .createCD(input: url, output: output)
                 } else {
                     switch extractionFormat {
                     case .binCue:
@@ -213,24 +245,23 @@ struct CHDConvertView: View {
                 }
 
                 do {
-                    _ = try await tool.run(operation: op) { line in
-                        Task { @MainActor in logLines.append(line) }
-                    }
+                    _ = try await tool.run(operation: op) { log.append($0) }
                     let successName: String
                     if mode == .toCHD {
                         successName = CHDManTool.outputURL(for: url, outputDir: outputDir).lastPathComponent
                     } else {
                         successName = extractionFormat == .binCue ? cueOutputURL(for: url).lastPathComponent : extractionOutputURL(for: url).lastPathComponent
                     }
-                    await MainActor.run { logLines.append("✓ \(successName)") }
+                    logBuffer.append("✓ \(successName)")
                 } catch {
-                    await MainActor.run { logLines.append("✗ \(url.lastPathComponent): \(error.localizedDescription)") }
+                    logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }
                 await MainActor.run { progress = Double(i + 1) / total }
             }
             await MainActor.run {
                 isRunning = false
-                statusMessage = "Done"
+                statusMessage = Task.isCancelled ? "Cancelled" : "Done"
+                currentTask = nil
             }
         }
     }

@@ -11,7 +11,7 @@
 		A002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B002 /* ContentView.swift */; };
 		A003 /* ToolRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B003 /* ToolRunner.swift */; };
 		A004 /* ToolDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B004 /* ToolDetector.swift */; };
-		A005 /* ConversionJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = B005 /* ConversionJob.swift */; };
+		A005 /* LogBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B005 /* LogBuffer.swift */; };
 		A006 /* CHDMan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B006 /* CHDMan.swift */; };
 		A007 /* DolphinTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B007 /* DolphinTool.swift */; };
 		A008 /* MaxCSO.swift in Sources */ = {isa = PBXBuildFile; fileRef = B008 /* MaxCSO.swift */; };
@@ -42,7 +42,7 @@
 		B002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B003 /* ToolRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolRunner.swift; sourceTree = "<group>"; };
 		B004 /* ToolDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDetector.swift; sourceTree = "<group>"; };
-		B005 /* ConversionJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionJob.swift; sourceTree = "<group>"; };
+		B005 /* LogBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogBuffer.swift; sourceTree = "<group>"; };
 		B006 /* CHDMan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CHDMan.swift; sourceTree = "<group>"; };
 		B007 /* DolphinTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DolphinTool.swift; sourceTree = "<group>"; };
 		B008 /* MaxCSO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaxCSO.swift; sourceTree = "<group>"; };
@@ -104,7 +104,7 @@
 			children = (
 				B003 /* ToolRunner.swift */,
 				B004 /* ToolDetector.swift */,
-				B005 /* ConversionJob.swift */,
+				B005 /* LogBuffer.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -208,7 +208,7 @@
 				A002 /* ContentView.swift in Sources */,
 				A003 /* ToolRunner.swift in Sources */,
 				A004 /* ToolDetector.swift in Sources */,
-				A005 /* ConversionJob.swift in Sources */,
+				A005 /* LogBuffer.swift in Sources */,
 				A006 /* CHDMan.swift in Sources */,
 				A007 /* DolphinTool.swift in Sources */,
 				A008 /* MaxCSO.swift in Sources */,
@@ -263,14 +263,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -285,14 +285,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;

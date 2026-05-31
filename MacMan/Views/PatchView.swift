@@ -8,7 +8,8 @@ struct PatchView: View {
     @State private var patchURL: URL? = nil
     @State private var outputURL: URL? = nil
     @State private var isRunning = false
-    @State private var logLines: [String] = []
+    @StateObject private var logBuffer = LogBuffer()
+    @State private var currentTask: Task<Void, Never>? = nil
     @State private var statusMessage = ""
 
     private var xdeltaTool: XDeltaTool? {
@@ -61,7 +62,7 @@ struct PatchView: View {
 
                     outputPicker
 
-                    if !logLines.isEmpty { ConversionLogView(lines: logLines) }
+                    if !logBuffer.lines.isEmpty { ConversionLogView(lines: logBuffer.lines) }
                     if isRunning {
                         ProgressView().progressViewStyle(.circular)
                         Text(statusMessage).font(.caption)
@@ -69,6 +70,9 @@ struct PatchView: View {
 
                     HStack {
                         Spacer()
+                        if isRunning {
+                            Button("Cancel") { currentTask?.cancel() }
+                        }
                         Button("Apply Patch") { applyPatch() }
                             .buttonStyle(.borderedProminent)
                             .disabled(romURL == nil || patchURL == nil || !canApply || isRunning)
@@ -129,27 +133,25 @@ struct PatchView: View {
         let out = outputURL ?? rom.deletingLastPathComponent()
             .appendingPathComponent(rom.deletingPathExtension().lastPathComponent + "_patched")
             .appendingPathExtension(rom.pathExtension)
-        isRunning = true; logLines = []
+        isRunning = true; logBuffer.clear()
 
-        Task {
+        currentTask = Task {
+            let log = logBuffer
             do {
                 switch fmt {
                 case .xdelta:
                     guard let tool = xdeltaTool else { return }
-                    try await tool.apply(patch: patch, source: rom, output: out) { line in
-                        Task { @MainActor in logLines.append(line) }
-                    }
+                    try await tool.apply(patch: patch, source: rom, output: out) { log.append($0) }
                 case .ips, .bps:
                     guard let tool = flipsTool else { return }
-                    try await tool.apply(patch: patch, source: rom, output: out) { line in
-                        Task { @MainActor in logLines.append(line) }
-                    }
+                    try await tool.apply(patch: patch, source: rom, output: out) { log.append($0) }
                 }
-                await MainActor.run { logLines.append("✓ Patch applied → \(out.lastPathComponent)"); statusMessage = "Done" }
+                logBuffer.append("✓ Patch applied → \(out.lastPathComponent)")
+                await MainActor.run { statusMessage = "Done" }
             } catch {
-                await MainActor.run { logLines.append("✗ \(error.localizedDescription)") }
+                logBuffer.append("✗ \(error.localizedDescription)")
             }
-            await MainActor.run { isRunning = false }
+            await MainActor.run { isRunning = false; currentTask = nil }
         }
     }
 }

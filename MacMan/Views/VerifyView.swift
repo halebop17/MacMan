@@ -13,6 +13,7 @@ struct VerifyView: View {
     @State private var datURL: URL? = nil
     @State private var datFile: DATFile? = nil
     @State private var results: [Result] = []
+    @State private var errors: [String] = []
     @State private var isRunning = false
     @State private var progress: Double = 0
     @State private var statusMessage = ""
@@ -26,7 +27,6 @@ struct VerifyView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     DropZoneView(
                         acceptedExtensions: [],
-                        onDrop: { _ in },
                         droppedURLs: $inputFiles
                     )
 
@@ -67,9 +67,23 @@ struct VerifyView: View {
                         }
                     }
 
+                    if !errors.isEmpty {
+                        GroupBox("Errors") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(Array(errors.enumerated()), id: \.offset) { _, message in
+                                    Text(message)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(.red)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+
                     HStack {
                         Spacer()
-                        Button("Clear") { inputFiles = []; results = []; statusMessage = "" }.disabled(isRunning)
+                        Button("Clear") { inputFiles = []; results = []; errors = []; statusMessage = "" }.disabled(isRunning)
                         Button("Verify") { verify() }
                             .buttonStyle(.borderedProminent)
                             .disabled(inputFiles.isEmpty || isRunning)
@@ -139,7 +153,7 @@ struct VerifyView: View {
     }
 
     private func verify() {
-        isRunning = true; results = []; progress = 0
+        isRunning = true; results = []; errors = []; progress = 0
         let files = inputFiles
         let dat = datFile
         Task {
@@ -157,7 +171,7 @@ struct VerifyView: View {
                         results.append(Result(url: url, hashes: hashes, match: match))
                     }
                 } catch {
-                    await MainActor.run { statusMessage = "✗ \(url.lastPathComponent): \(error.localizedDescription)" }
+                    await MainActor.run { errors.append("✗ \(url.lastPathComponent): \(error.localizedDescription)") }
                 }
                 await MainActor.run { progress = Double(i + 1) / total }
             }

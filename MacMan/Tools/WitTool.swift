@@ -15,6 +15,7 @@ struct WitTool {
 
     /// Convert one image to another format. Optionally split the output for
     /// FAT32 (4 GiB minus 32 KiB chunks) which is needed for SD cards.
+    @discardableResult
     func convert(
         input: URL,
         output: URL,
@@ -33,6 +34,7 @@ struct WitTool {
     }
 
     /// Verify a Wii/GameCube disc image against its internal hashes.
+    @discardableResult
     func verify(
         input: URL,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }

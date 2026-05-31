@@ -39,19 +39,32 @@ final class ToolDetector: ObservableObject {
     @Published private(set) var tools: [ManagedTool] = ToolDetector.makeDefaultTools()
     @Published private(set) var installLogs: [String: [String]] = [:]
 
-    static let binDir: URL = {
+    nonisolated static let binDir: URL = {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appendingPathComponent("MacMan/bin")
     }()
 
     func refresh() {
-        tools = tools.map { tool in
-            guard case .installing = tool.status else {
-                var t = tool
-                t.status = detect(tool: t)
-                return t
+        // Detection touches the filesystem and may shell out to `which`, so run it
+        // off the main actor and apply the results back on the main thread. Tools
+        // currently installing are left untouched.
+        let snapshot = tools
+        Task.detached(priority: .utility) { [weak self] in
+            var results: [(id: String, status: ToolStatus)] = []
+            for tool in snapshot {
+                if case .installing = tool.status { continue }
+                results.append((tool.id, ToolDetector.detect(tool: tool)))
             }
-            return tool
+            await self?.applyDetection(results)
+        }
+    }
+
+    private func applyDetection(_ results: [(id: String, status: ToolStatus)]) {
+        for result in results {
+            guard let idx = tools.firstIndex(where: { $0.id == result.id }) else { continue }
+            // A tool may have started installing after the snapshot was taken.
+            if case .installing = tools[idx].status { continue }
+            tools[idx].status = result.status
         }
     }
 
@@ -76,36 +89,36 @@ final class ToolDetector: ObservableObject {
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
-                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                        self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 case .downloadJar(_, let jarName):
                     let dst = ToolDetector.binDir.appendingPathComponent(jarName)
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
-                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                        self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 case .brew(let formula):
                     try await runBrew(args: ["uninstall", formula], toolID: toolID)
                     await MainActor.run {
-                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                        self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 case .downloadApp where tool.id == "nkit":
                     let dst = ToolDetector.binDir.appendingPathComponent("NKit.exe")
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
-                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                        self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 default:
                     await MainActor.run {
-                        self.tools[idx].status = self.detect(tool: self.tools[idx])
+                        self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 }
             } catch {
                 await MainActor.run {
                     self.installLogs[toolID, default: []].append("Failed: \(error.localizedDescription)")
-                    self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                 }
             }
         }
@@ -130,7 +143,7 @@ final class ToolDetector: ObservableObject {
                     break
                 }
                 await MainActor.run {
-                    self.tools[idx].status = self.detect(tool: self.tools[idx])
+                    self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                 }
             } catch {
                 await MainActor.run {
@@ -164,7 +177,7 @@ final class ToolDetector: ObservableObject {
 
     private func runBrew(args: [String], toolID: String) async throws {
         try await ToolRunner.run(
-            executableURL: URL(fileURLWithPath: brewPath()),
+            executableURL: URL(fileURLWithPath: Self.brewPath()),
             arguments: args
         ) { [weak self] line in
             Task { @MainActor [weak self] in
@@ -205,10 +218,16 @@ final class ToolDetector: ObservableObject {
             onOutput: appendLog
         )
 
-        // 4. Copy binary to MacMan bin dir
+        // 4. Locate the built binary and copy it to the MacMan bin dir. Build
+        // systems put the product in different places (repo root, ./bin, …), so
+        // check the common spots and fall back to a recursive search.
         let binDir = ToolDetector.binDir
         try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
-        let src = buildDir.appendingPathComponent(binaryName)
+        guard let src = Self.locateBuiltBinary(named: binaryName, under: buildDir) else {
+            throw NSError(domain: "MacMan.build", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Build succeeded but '\(binaryName)' was not found under \(buildDir.path)"
+            ])
+        }
         let dst = binDir.appendingPathComponent(binaryName)
         try? FileManager.default.removeItem(at: dst)
         try FileManager.default.copyItem(at: src, to: dst)
@@ -216,9 +235,30 @@ final class ToolDetector: ObservableObject {
         appendLog("✓ Installed to \(dst.path)")
     }
 
+    /// Find a freshly built executable named `name` somewhere under `root`,
+    /// preferring the conventional locations before scanning the whole tree.
+    private static func locateBuiltBinary(named name: String, under root: URL) -> URL? {
+        let fm = FileManager.default
+        let preferred = [
+            root.appendingPathComponent(name),
+            root.appendingPathComponent("bin").appendingPathComponent(name),
+            root.appendingPathComponent("build").appendingPathComponent(name),
+        ]
+        if let hit = preferred.first(where: { fm.isExecutableFile(atPath: $0.path) }) {
+            return hit
+        }
+        guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: nil) else {
+            return nil
+        }
+        for case let url as URL in enumerator where url.lastPathComponent == name {
+            if fm.isExecutableFile(atPath: url.path) { return url }
+        }
+        return nil
+    }
+
     // MARK: - Detection
 
-    private func detect(tool: ManagedTool) -> ToolStatus {
+    nonisolated private static func detect(tool: ManagedTool) -> ToolStatus {
         // JAR tools use a different detection path
         if case .downloadJar(_, let jarName) = tool.installMethod {
             let jar = ToolDetector.binDir.appendingPathComponent(jarName)
@@ -264,13 +304,13 @@ final class ToolDetector: ObservableObject {
         return .missing
     }
 
-    private func bundledBinary(named name: String) -> URL? {
+    nonisolated private static func bundledBinary(named name: String) -> URL? {
         guard let url = Bundle.main.url(forResource: name, withExtension: nil,
                                         subdirectory: "Binaries") else { return nil }
         return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
     }
 
-    private func brewPath() -> String {
+    nonisolated private static func brewPath() -> String {
         ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
             .first { FileManager.default.fileExists(atPath: $0) } ?? "/opt/homebrew/bin/brew"
     }

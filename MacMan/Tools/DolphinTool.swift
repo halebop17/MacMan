@@ -19,6 +19,7 @@ enum CompressionType: String, CaseIterable, Identifiable {
 struct DolphinTool {
     let executableURL: URL
 
+    @discardableResult
     func convert(
         input: URL,
         output: URL,
@@ -39,6 +40,7 @@ struct DolphinTool {
         return try await ToolRunner.run(executableURL: executableURL, arguments: args, onOutput: onOutput)
     }
 
+    @discardableResult
     func verify(input: URL, onOutput: @escaping @Sendable (String) -> Void = { _ in }) async throws -> ToolOutput {
         try await ToolRunner.run(
             executableURL: executableURL,
@@ -47,6 +49,7 @@ struct DolphinTool {
         )
     }
 
+    @discardableResult
     func header(input: URL, onOutput: @escaping @Sendable (String) -> Void = { _ in }) async throws -> ToolOutput {
         try await ToolRunner.run(
             executableURL: executableURL,
