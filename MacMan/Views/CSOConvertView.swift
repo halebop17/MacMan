@@ -5,7 +5,6 @@ struct CSOConvertView: View {
 
     @State private var inputFiles: [URL] = []
     @State private var outputDir: URL? = nil
-    @State private var compressionLevel: Int = 9
     @State private var decompress = false
     @State private var isRunning = false
     @StateObject private var logBuffer = LogBuffer()
@@ -36,16 +35,10 @@ struct CSOConvertView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Toggle("Decompress (CSO/ZSO → ISO)", isOn: $decompress)
                                 .onChange(of: decompress) { _, _ in inputFiles = [] }
-                            if !decompress {
-                                HStack {
-                                    Text("Level:").frame(width: 80, alignment: .trailing)
-                                    Slider(value: Binding(
-                                        get: { Double(compressionLevel) },
-                                        set: { compressionLevel = Int($0) }
-                                    ), in: 1...9, step: 1)
-                                    Text("\(compressionLevel)").frame(width: 20)
-                                }
-                            }
+                            Text(decompress
+                                 ? "Restores the original ISO from a CSO/ZSO image."
+                                 : "maxcso trials several methods and keeps the smallest result.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 4)
                     }
@@ -114,7 +107,7 @@ struct CSOConvertView: View {
                     if decompress {
                         try await tool.decompress(input: url, output: output) { log.append($0) }
                     } else {
-                        try await tool.compress(input: url, output: output, level: compressionLevel) { log.append($0) }
+                        try await tool.compress(input: url, output: output) { log.append($0) }
                     }
                     logBuffer.append("✓ \(output.lastPathComponent)")
                 } catch {

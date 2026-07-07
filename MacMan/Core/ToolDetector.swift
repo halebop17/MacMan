@@ -13,6 +13,8 @@ enum InstallMethod {
     case buildFromSource(deps: [String], repo: String, binaryName: String)
     case downloadApp(url: String, hint: String)
     case downloadJar(url: String, jarName: String)
+    // Ships inside the app bundle (Resources/Binaries) — no install step needed.
+    case bundled
     case notAvailableOnMac
 }
 
@@ -104,7 +106,7 @@ final class ToolDetector: ObservableObject {
                         self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
                 case .downloadApp where tool.id == "nkit":
-                    let dst = ToolDetector.binDir.appendingPathComponent("NKit.exe")
+                    let dst = ToolDetector.binDir.appendingPathComponent(NKitTool.markerExecutable)
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
@@ -268,9 +270,10 @@ final class ToolDetector: ObservableObject {
             return .missing
         }
 
-        // NKit ships as NKit.exe and runs under Mono — look for the .exe in bin
+        // NKit v1 ships several .exe front-ends (there is no single NKit.exe) and
+        // runs under Mono — look for the marker executable in bin.
         if tool.id == "nkit" {
-            let exe = ToolDetector.binDir.appendingPathComponent("NKit.exe")
+            let exe = ToolDetector.binDir.appendingPathComponent(NKitTool.markerExecutable)
             if FileManager.default.fileExists(atPath: exe.path) {
                 return .found(exe)
             }
@@ -290,10 +293,19 @@ final class ToolDetector: ObservableObject {
         let hints: [String]
         switch tool.id {
         case "dolphin-tool":
-            hints = [
-                "/Applications/Dolphin.app/Contents/MacOS/DolphinTool",
-                "\(NSHomeDirectory())/Applications/Dolphin.app/Contents/MacOS/DolphinTool",
+            // Dolphin's macOS bundle ships the CLI as `Contents/MacOS/dolphin-tool`
+            // (lowercase, hyphenated). Older/other builds used the CamelCase
+            // `DolphinTool`, so check both in the standard install locations.
+            let appBundles = [
+                "/Applications/Dolphin.app",
+                "\(NSHomeDirectory())/Applications/Dolphin.app",
             ]
+            hints = appBundles.flatMap { bundle in
+                [
+                    "\(bundle)/Contents/MacOS/dolphin-tool",
+                    "\(bundle)/Contents/MacOS/DolphinTool",
+                ]
+            }
         default:
             hints = []
         }
@@ -354,7 +366,9 @@ final class ToolDetector: ObservableObject {
                 id: "ecm",
                 displayName: "ecm / unecm",
                 description: "Decompress ECM-encoded PS1 disc images to BIN",
-                installMethod: .brew(formula: "ecm")
+                // The Homebrew `ecm` formula was disabled/removed from core in 2025,
+                // so the tools ship bundled in Resources/Binaries instead.
+                installMethod: .bundled
             ),
             ManagedTool(
                 id: "flips",
@@ -370,19 +384,18 @@ final class ToolDetector: ObservableObject {
                 id: "wit",
                 displayName: "wit (Wiimms ISO Tools)",
                 description: "Convert and split GameCube/Wii ISO ↔ WBFS ↔ CISO ↔ WDF",
-                installMethod: .buildFromSource(
-                    deps: [],
-                    repo: "https://github.com/Wiimm/wiimms-iso-tools",
-                    binaryName: "wit"
-                )
+                // wiimms-iso-tools does not build cleanly on Apple Silicon (its build
+                // helper fails to link with arm64 alignment errors) and has no Homebrew
+                // formula, so an x86_64 build ships bundled and runs under Rosetta 2.
+                installMethod: .bundled
             ),
             ManagedTool(
                 id: "nkit",
                 displayName: "NKit",
                 description: "Convert GameCube/Wii images to NKit lossless preservation format (requires Mono)",
                 installMethod: .downloadApp(
-                    url: "https://github.com/Nanook/NKit/releases",
-                    hint: "Download NKit.exe and place it in ~/Library/Application Support/MacMan/bin. Requires Mono (brew install mono)."
+                    url: "https://github.com/Nanook/NKitv1",
+                    hint: "NKit has no single-file CLI. Place the NKit v1 command-line tools (ConvertToNKit.exe, ConvertToISO.exe, NKit.dll + NKit.dll.config, SharpCompress.dll) together in ~/Library/Application Support/MacMan/bin. Requires Mono (brew install mono)."
                 )
             ),
             ManagedTool(

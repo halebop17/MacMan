@@ -49,8 +49,8 @@ struct DropZoneView: View {
             Task {
                 var urls: [URL] = []
                 for provider in providers {
-                    if let url = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? URL {
-                        if accepts(url) { urls.append(url) }
+                    if let url = await Self.loadFileURL(from: provider), accepts(url) {
+                        urls.append(url)
                     }
                 }
                 await MainActor.run { add(urls) }
@@ -58,6 +58,31 @@ struct DropZoneView: View {
             return true
         }
         .onTapGesture { openFilePicker() }
+    }
+
+    // Resolve a dropped item to a file URL. A `public.file-url` representation is
+    // usually delivered as `Data` (the URL's bytes), not as a `URL`/`NSURL`, so a
+    // plain `as? URL` cast silently fails and the drop appears to do nothing.
+    // Prefer `loadObject(ofClass:)`, which decodes the representation correctly,
+    // and fall back to decoding the raw data ourselves.
+    private static func loadFileURL(from provider: NSItemProvider) async -> URL? {
+        if provider.canLoadObject(ofClass: URL.self) {
+            let url: URL? = await withCheckedContinuation { continuation in
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    continuation.resume(returning: url)
+                }
+            }
+            if let url { return url }
+        }
+        guard let item = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) else {
+            return nil
+        }
+        switch item {
+        case let url as URL: return url
+        case let nsurl as NSURL: return nsurl as URL
+        case let data as Data: return URL(dataRepresentation: data, relativeTo: nil)
+        default: return nil
+        }
     }
 
     private func openFilePicker() {

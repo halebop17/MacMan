@@ -14,10 +14,15 @@ enum WiiUOperation {
 
     // Decrypt full game partition → folder
     case decryptPartition(input: URL, output: URL)
+}
 
-    // Verify / compare
-    case verify(input: URL)
-    case compare(input1: URL, input2: URL)
+enum WiiUToolError: LocalizedError {
+    case outputNotProduced(String)
+    var errorDescription: String? {
+        switch self {
+        case .outputNotProduced(let name): return "JWUDTool finished but did not produce \(name)"
+        }
+    }
 }
 
 struct WiiUTool {
@@ -25,9 +30,9 @@ struct WiiUTool {
     let javaURL: URL
     /// Path to the JWUDTool.jar
     let jarURL: URL
-    /// Optional common.key file (16-byte hex file)
+    /// Optional common.key file (16 raw bytes, or a 32-char hex text file)
     var commonKeyURL: URL?
-    /// Optional game.key file (16-byte key file)
+    /// Optional game.key / title-key file (16 raw bytes, or 32-char hex text)
     var gameKeyURL: URL?
 
     @discardableResult
@@ -35,57 +40,104 @@ struct WiiUTool {
         operation: WiiUOperation,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> ToolOutput {
-        let args = buildArguments(for: operation)
-        return try await ToolRunner.run(
-            executableURL: javaURL,
-            arguments: args,
-            onOutput: onOutput
-        )
+        // JWUDTool's -compress/-decompress ignore the output name: they always write
+        // a fixed `game.wux`/`game.wud` INTO the `-out` directory. So we run into a
+        // private work dir and then rename the result to the caller's chosen path.
+        switch operation {
+        case .compress(let input, let output):
+            return try await runFixedNameOutput(
+                input: input, finalOutput: output,
+                producedName: "game.wux", modeFlag: "-compress", onOutput: onOutput
+            )
+        case .decompress(let input, let output):
+            return try await runFixedNameOutput(
+                input: input, finalOutput: output,
+                producedName: "game.wud", modeFlag: "-decompress", onOutput: onOutput
+            )
+        default:
+            let args = buildArguments(for: operation)
+            return try await ToolRunner.run(executableURL: javaURL, arguments: args, onOutput: onOutput)
+        }
+    }
+
+    private func runFixedNameOutput(
+        input: URL,
+        finalOutput: URL,
+        producedName: String,
+        modeFlag: String,
+        onOutput: @escaping @Sendable (String) -> Void
+    ) async throws -> ToolOutput {
+        let fm = FileManager.default
+        let workDir = finalOutput.deletingLastPathComponent()
+            .appendingPathComponent(".macman-jwud-\(UUID().uuidString)")
+        try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: workDir) }
+
+        var args = ["-jar", jarURL.path]
+        if let hex = Self.hexKey(from: commonKeyURL) { args += ["-commonkey", hex] }
+        args += ["-in", input.path, "-out", workDir.path, modeFlag]
+
+        let result = try await ToolRunner.run(executableURL: javaURL, arguments: args, onOutput: onOutput)
+
+        let produced = workDir.appendingPathComponent(producedName)
+        guard fm.fileExists(atPath: produced.path) else {
+            throw WiiUToolError.outputNotProduced(producedName)
+        }
+        try? fm.removeItem(at: finalOutput)
+        try fm.moveItem(at: produced, to: finalOutput)
+        return result
     }
 
     private func buildArguments(for operation: WiiUOperation) -> [String] {
         var args = ["-jar", jarURL.path]
 
-        // Inject common.key if available
-        if let ck = commonKeyURL {
-            args += ["-commonkey", ck.path]
+        // JWUDTool parses -commonkey/-titleKey as HEX STRINGS, not file paths.
+        if let hex = Self.hexKey(from: commonKeyURL) {
+            args += ["-commonkey", hex]
+        }
+
+        func withTitleKey(_ base: [String]) -> [String] {
+            guard let hex = Self.hexKey(from: gameKeyURL) else { return base }
+            return ["-titleKey", hex] + base
         }
 
         switch operation {
-        case .compress(let input, let output):
-            args += ["-in", input.path, "-out", output.deletingPathExtension().path, "-compress"]
-
-        case .decompress(let input, let output):
-            args += ["-in", input.path, "-out", output.deletingPathExtension().path, "-decompress"]
+        case .compress, .decompress:
+            break  // handled by runFixedNameOutput
 
         case .extractAll(let input, let output):
-            if let gk = gameKeyURL { args += ["-titleKey", gk.path] }
-            args += ["-in", input.path, "-out", output.path, "-extract", "all"]
+            args += withTitleKey(["-in", input.path, "-out", output.path, "-extract", "all"])
 
         case .extractContent(let input, let output):
-            if let gk = gameKeyURL { args += ["-titleKey", gk.path] }
-            args += ["-in", input.path, "-out", output.path, "-extract", "content"]
+            args += withTitleKey(["-in", input.path, "-out", output.path, "-extract", "content"])
 
         case .extractTicket(let input, let output):
-            if let gk = gameKeyURL { args += ["-titleKey", gk.path] }
-            args += ["-in", input.path, "-out", output.path, "-extract", "ticket"]
+            args += withTitleKey(["-in", input.path, "-out", output.path, "-extract", "ticket"])
 
         case .extractHashes(let input, let output):
-            if let gk = gameKeyURL { args += ["-titleKey", gk.path] }
-            args += ["-in", input.path, "-out", output.path, "-extract", "hashes"]
+            args += withTitleKey(["-in", input.path, "-out", output.path, "-extract", "hashes"])
 
         case .decryptPartition(let input, let output):
-            if let gk = gameKeyURL { args += ["-titleKey", gk.path] }
-            args += ["-in", input.path, "-out", output.path, "-decrypt"]
-
-        case .verify(let input):
-            args += ["-verify", input.path]
-
-        case .compare(let input1, let input2):
-            args += ["-verify", "\(input1.path)|\(input2.path)"]
+            args += withTitleKey(["-in", input.path, "-out", output.path, "-decrypt"])
         }
 
         return args
+    }
+
+    /// Read a key file and return it as the 32-char hex string JWUDTool expects.
+    /// Accepts either a raw 16-byte key file or a 32-char hex text file.
+    static func hexKey(from url: URL?) -> String? {
+        guard let url, let data = try? Data(contentsOf: url) else { return nil }
+        if data.count == 16 {
+            return data.map { String(format: "%02x", $0) }.joined()
+        }
+        if let text = String(data: data, encoding: .utf8) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.count == 32, trimmed.allSatisfy(\.isHexDigit) {
+                return trimmed.lowercased()
+            }
+        }
+        return nil
     }
 
     // MARK: - Output URL helpers

@@ -13,7 +13,6 @@ struct WiiUConvertView: View {
         case extractTicket     = "Extract Ticket"
         case extractHashes     = "Extract Hashes"
         case decryptPartition  = "Decrypt Partition"
-        case verify            = "Verify"
 
         var id: String { rawValue }
 
@@ -21,17 +20,13 @@ struct WiiUConvertView: View {
             switch self {
             case .compressToWUX:    return ["wud"]
             case .decompressToWUD:  return ["wux"]
-            case .verify:           return ["wud", "wux"]
             default:                return ["wud", "wux"]
             }
         }
 
-        var needsOutputDir: Bool {
-            switch self {
-            case .verify: return false
-            default: return true
-            }
-        }
+        // Every remaining operation writes output; JWUDTool has no single-image
+        // verify (its only verify compares two images), so that mode was removed.
+        var needsOutputDir: Bool { true }
 
         var description: String {
             switch self {
@@ -42,7 +37,6 @@ struct WiiUConvertView: View {
             case .extractTicket:    return "Extract title ticket (.tik) only"
             case .extractHashes:    return "Extract .h3 hash files only"
             case .decryptPartition: return "Decrypt the full game partition to a folder"
-            case .verify:           return "Verify and integrity-check a WUD or WUX image"
             }
         }
     }
@@ -268,7 +262,6 @@ struct WiiUConvertView: View {
         switch mode {
         case .compressToWUX:    return "Compress to WUX"
         case .decompressToWUD:  return "Decompress to WUD"
-        case .verify:           return "Verify"
         default:                return "Extract"
         }
     }
@@ -309,8 +302,6 @@ struct WiiUConvertView: View {
                 case .decryptPartition:
                     let out = WiiUTool.extractionDir(for: url, outputDir: outputDir)
                     op = .decryptPartition(input: url, output: out)
-                case .verify:
-                    op = .verify(input: url)
                 }
 
                 do {
@@ -319,7 +310,6 @@ struct WiiUConvertView: View {
                     switch mode {
                     case .compressToWUX:   successLabel = WiiUTool.compressedURL(for: url, outputDir: outputDir).lastPathComponent
                     case .decompressToWUD: successLabel = WiiUTool.decompressedURL(for: url, outputDir: outputDir).lastPathComponent
-                    case .verify:          successLabel = "\(url.lastPathComponent) verified OK"
                     default:               successLabel = WiiUTool.extractionDir(for: url, outputDir: outputDir).lastPathComponent + "/"
                     }
                     logBuffer.append("✓ \(successLabel)")

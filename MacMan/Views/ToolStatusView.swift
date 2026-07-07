@@ -117,6 +117,9 @@ struct ToolStatusRow: View {
             case .downloadJar(_, let jarName):
                 installBadge(icon: "☕️", text: "Downloads \(jarName) from GitHub (requires Java)", color: .indigo)
 
+            case .bundled:
+                installBadge(icon: "📦", text: "Bundled with MacMan", color: .green)
+
             case .notAvailableOnMac:
                 installBadge(icon: "⚠️", text: "No Mac build available for this tool", color: .red)
             }
@@ -201,6 +204,11 @@ struct ToolStatusRow: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.blue)
                 .controlSize(.regular)
+
+            case .bundled:
+                Label("Bundled", systemImage: "shippingbox.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
             case .notAvailableOnMac:
                 Text("Not available")

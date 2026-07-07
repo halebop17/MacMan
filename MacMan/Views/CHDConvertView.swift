@@ -306,6 +306,10 @@ struct MissingToolBanner: View {
             Text("Downloads \(jarName) from GitHub (requires Java)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .bundled:
+            Text("Bundled with MacMan")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         case .notAvailableOnMac:
             Text("No Mac build available")
                 .font(.caption)
@@ -343,6 +347,8 @@ struct MissingToolBanner: View {
                     .tint(.indigo)
                     .controlSize(.small)
             }
+        case .bundled:
+            EmptyView()
         case .notAvailableOnMac:
             EmptyView()
         }

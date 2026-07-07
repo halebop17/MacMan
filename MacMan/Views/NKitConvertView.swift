@@ -5,8 +5,7 @@ struct NKitConvertView: View {
 
     enum Mode: String, CaseIterable, Identifiable {
         case toNKit = "To NKit"
-        case toISO = "Recover to ISO"
-        case verify = "Verify"
+        case toISO = "To ISO"
         var id: String { rawValue }
     }
 
@@ -23,7 +22,7 @@ struct NKitConvertView: View {
     private var tool: NKitTool? {
         guard let mono = monoURL,
               let exe = detector.tool(id: "nkit")?.executableURL else { return nil }
-        return NKitTool(monoURL: mono, exeURL: exe)
+        return NKitTool(monoURL: mono, toolURL: exe)
     }
 
     var body: some View {
@@ -76,8 +75,7 @@ struct NKitConvertView: View {
     private var actionLabel: String {
         switch mode {
         case .toNKit: return "Convert to NKit"
-        case .toISO: return "Recover ISO"
-        case .verify: return "Verify"
+        case .toISO: return "Convert to ISO"
         }
     }
 
@@ -116,8 +114,7 @@ struct NKitConvertView: View {
                 let op: NKitOperation
                 switch mode {
                 case .toNKit: op = .convertToNKit(input: url)
-                case .toISO: op = .recoverToISO(input: url)
-                case .verify: op = .verify(input: url)
+                case .toISO: op = .convertToISO(input: url)
                 }
                 await MainActor.run { statusMessage = "Processing \(url.lastPathComponent)…" }
                 do {

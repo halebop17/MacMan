@@ -3,43 +3,61 @@ import Foundation
 enum NKitOperation {
     /// Convert a clean ISO/GCM into the lossless NKit preservation format.
     case convertToNKit(input: URL)
-    /// Recover the original ISO/GCM from an NKit image.
-    case recoverToISO(input: URL)
-    /// Verify an image against the NKit redump database.
-    case verify(input: URL)
+    /// Convert an NKit image directly back to a plain ISO/GCM.
+    case convertToISO(input: URL)
 }
 
-// Wraps NKit.exe (Nanook/NKit) running under Mono on macOS.
-// NKit is a .NET tool for GameCube/Wii lossless preservation. The user must
-// place NKit.exe in ~/Library/Application Support/MacMan/bin and have Mono
-// installed (`brew install mono`).
+// Wraps the NKit v1 command-line front-ends running under Mono on macOS.
+//
+// NKit has no single runnable `NKit.exe` — the core is a class library
+// (NKit.dll). The command-line work is done by separate executables that each
+// take a bare list of files/paths (no flags); all options come from the
+// `NKit.dll.config` file that sits next to them. The user places the NKit v1
+// tool files in ~/Library/Application Support/MacMan/bin and installs Mono.
 struct NKitTool {
     let monoURL: URL
-    let exeURL: URL
+    /// Directory that holds the NKit executables (derived from a detected .exe).
+    let toolsDir: URL
+
+    init(monoURL: URL, toolURL: URL) {
+        self.monoURL = monoURL
+        self.toolsDir = toolURL.deletingLastPathComponent()
+    }
 
     @discardableResult
     func run(
         operation: NKitOperation,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> ToolOutput {
-        var args: [String] = [exeURL.path, "-hide", "-log=none"]
+        let exeName: String
+        let input: URL
         switch operation {
-        case .convertToNKit(let input):
-            args.append(input.path)
-        case .recoverToISO(let input):
-            args += ["-recover", input.path]
-        case .verify(let input):
-            args += ["-verify", input.path]
+        case .convertToNKit(let i): exeName = "ConvertToNKit.exe"; input = i
+        // ConvertToISO.exe is the direct complement of ConvertToNKit.exe. (The
+        // separate RecoverToISO.exe needs Redump DAT + recovery data the app does
+        // not provision, so it is not used here.)
+        case .convertToISO(let i):  exeName = "ConvertToISO.exe";  input = i
         }
+        let exe = toolsDir.appendingPathComponent(exeName)
+        // The NKit console apps take a bare file/path list — options live in
+        // NKit.dll.config, not on the command line.
         return try await ToolRunner.run(
             executableURL: monoURL,
-            arguments: args,
+            arguments: [exe.path, input.path],
             onOutput: onOutput
         )
     }
 
+    /// The executable that must exist for NKit to be considered installed.
+    static let markerExecutable = "ConvertToNKit.exe"
+
     static func findMono() -> URL? {
-        let candidates = ["/opt/homebrew/bin/mono", "/usr/local/bin/mono", "/usr/bin/mono"]
+        let candidates = [
+            "/opt/homebrew/bin/mono",
+            "/usr/local/bin/mono",
+            "/usr/bin/mono",
+            "/Library/Frameworks/Mono.framework/Versions/Current/bin/mono",
+        ]
         return candidates
             .map { URL(fileURLWithPath: $0) }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }

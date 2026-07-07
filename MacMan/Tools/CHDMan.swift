@@ -27,15 +27,18 @@ struct CHDManTool {
     }
 
     private func arguments(for operation: CHDManOperation) -> [String] {
+        // `-f` forces overwriting an existing output. Without it chdman aborts with
+        // "file already exists" on any re-run, or when a partial file is left behind
+        // by a cancelled job (Cancel terminates chdman mid-write).
         switch operation {
         case .createCD(let input, let output):
-            return ["createcd", "-i", input.path, "-o", output.path]
+            return ["createcd", "-f", "-i", input.path, "-o", output.path]
         case .createDVD(let input, let output):
-            return ["createdvd", "-i", input.path, "-o", output.path]
+            return ["createdvd", "-f", "-i", input.path, "-o", output.path]
         case .extractToCue(let chd, let cueOutput, let binOutput):
-            return ["extractcd", "-i", chd.path, "-o", cueOutput.path, "-ob", binOutput.path]
+            return ["extractcd", "-f", "-i", chd.path, "-o", cueOutput.path, "-ob", binOutput.path]
         case .extractToISO(let chd, let output):
-            return ["extractdvd", "-i", chd.path, "-o", output.path]
+            return ["extractdvd", "-f", "-i", chd.path, "-o", output.path]
         }
     }
 
