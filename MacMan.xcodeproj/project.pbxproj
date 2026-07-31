@@ -33,6 +33,8 @@
 		A026 /* WBFSConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B026 /* WBFSConvertView.swift */; };
 		A027 /* NKitConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B027 /* NKitConvertView.swift */; };
 		A028 /* VerifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B028 /* VerifyView.swift */; };
+		A030 /* PkgTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B030 /* PkgTool.swift */; };
+		A031 /* PS4ConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B031 /* PS4ConvertView.swift */; };
 		A017 /* Binaries in Resources */ = {isa = PBXBuildFile; fileRef = B017 /* Binaries */; };
 		A029 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B029 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -64,6 +66,8 @@
 		B026 /* WBFSConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WBFSConvertView.swift; sourceTree = "<group>"; };
 		B027 /* NKitConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NKitConvertView.swift; sourceTree = "<group>"; };
 		B028 /* VerifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerifyView.swift; sourceTree = "<group>"; };
+		B030 /* PkgTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PkgTool.swift; sourceTree = "<group>"; };
+		B031 /* PS4ConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PS4ConvertView.swift; sourceTree = "<group>"; };
 		PROD1 /* MacMan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B017 /* Binaries */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Binaries; sourceTree = "<group>"; };
 		B029 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -121,6 +125,7 @@
 				B022 /* WitTool.swift */,
 				B023 /* NKitTool.swift */,
 				B024 /* RomVerifier.swift */,
+				B030 /* PkgTool.swift */,
 			);
 			path = Tools;
 			sourceTree = "<group>";
@@ -141,6 +146,7 @@
 				B026 /* WBFSConvertView.swift */,
 				B027 /* NKitConvertView.swift */,
 				B028 /* VerifyView.swift */,
+				B031 /* PS4ConvertView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -230,6 +236,8 @@
 				A026 /* WBFSConvertView.swift in Sources */,
 				A027 /* NKitConvertView.swift in Sources */,
 				A028 /* VerifyView.swift in Sources */,
+				A030 /* PkgTool.swift in Sources */,
+				A031 /* PS4ConvertView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -263,14 +271,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -285,14 +293,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;

@@ -1,6 +1,6 @@
 # MacMan
 
-A native macOS utility for converting and patching game disc images and ROMs. MacMan wraps a collection of well-known open-source CLI tools (`chdman`, `dolphin-tool`, `maxcso`, `xdelta3`, `flips`, `ecm`, `wit`, `JWUDTool`, NKit) behind a clean SwiftUI interface, with batch input, drag-and-drop, live logs, and one-click installation for missing tools.
+A native macOS utility for converting and patching game disc images and ROMs. MacMan wraps a collection of well-known open-source CLI tools (`chdman`, `dolphin-tool`, `maxcso`, `xdelta3`, `flips`, `ecm`, `wit`, `JWUDTool`, NKit, `PkgTool`) behind a clean SwiftUI interface, with batch input, drag-and-drop, live logs, and one-click installation for missing tools.
 
 If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting in heavy formats and want them compressed, converted, patched, or identified — this app is for you.
 
@@ -13,6 +13,7 @@ If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting 
 - **CSO / ZSO** compression and decompression (PSP)
 - **ECM** compression for PS1 BIN images
 - **Wii U** WUD/WUX operations: compress, decompress, extract, decrypt
+- **PS4 PKG** building from GP4 projects and unpacking PKGs back into GP4 projects
 - **ROM patching** with XDelta, IPS, and BPS
 - **ROM verification** with CRC32 / MD5 / SHA-1 and No-Intro / Redump DAT matching
 - **Tool Status** view to install, build, download, or uninstall every helper tool
@@ -23,6 +24,7 @@ If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting 
 - Xcode 15 or later (to build from source)
 - Homebrew (for installing helper tools — MacMan invokes `brew` on your behalf when you click Install)
 - Java (for Wii U mode) and Mono (for NKit mode) only if you use those modes
+- Rosetta 2 (for PS4 PKG mode on Apple Silicon) — `softwareupdate --install-rosetta --agree-to-license`
 
 ## Building
 
@@ -177,6 +179,39 @@ Operate on Wii U disc images (WUD/WUX) using JWUDTool. Supports the full range o
 
 ---
 
+## PS4 PKG Mode
+
+Build PS4 packages from GP4 projects and unpack existing packages back into editable projects, using `PkgTool` from [LibOrbisPkg](https://github.com/maxton/LibOrbisPkg). A GP4 is an XML project file listing which files go into a package and where; a PKG is the installable package itself.
+
+### Supported directions
+
+- **GP4 → PKG** — packs the files a GP4 project references into a fake PKG. The output is named after the project's content ID.
+- **PKG → GP4** — extracts a PKG into loose files plus a `Project.gp4`, ready to edit and rebuild.
+
+### Requirements
+
+- `PkgTool.Core` in `~/Library/Application Support/MacMan/bin/` (MacMan downloads it for you from Tool Status).
+- Rosetta 2 on Apple Silicon — upstream only publishes an x86_64 build. MacMan warns you if it is missing.
+- For GP4 → PKG, the files the project references must still be where it points. MacMan rewrites Windows-style backslash paths automatically, so projects authored on Windows build without editing.
+- A passcode is only needed when unpacking retail PKGs; fake PKGs need none.
+
+### How to use
+
+1. Pick a direction with the `Direction` picker.
+2. Drop `.gp4` files (build) or `.pkg` files (unpack) into the drop zone.
+3. Optionally choose an output folder, and a passcode when unpacking.
+4. Click `Build PKG` or `Unpack`.
+
+Unpacking writes the package's full uncompressed contents to disk, and rebuilding writes another copy — budget roughly twice the game's size in free space.
+
+Note that the first conversion after downloading is slower — PkgTool unpacks itself into a temporary directory on first launch.
+
+### Why is my rebuilt PKG bigger than the original?
+
+Many PKGs store their filesystem compressed. LibOrbisPkg can read that compression but does not write it, so a package rebuilt from an unpacked project is stored uncompressed — same contents and content ID, larger file. This is expected, not a failed conversion.
+
+---
+
 ## Patch ROM Mode
 
 Apply XDelta, IPS, or BPS patches to ROM files. MacMan auto-detects the patch format from the file extension and routes it to the right tool — XDelta uses `xdelta3`; IPS and BPS use `flips` (Floating IPS).
@@ -238,6 +273,7 @@ The Tool Status view shows which helper binaries are installed and available. If
 - If you need `.cue` + `.bin` from a CHD, use the CHD extractor and choose `Bin/Cue`.
 - For Wii U operations, ensure Java is installed (`java -version` in Terminal) and that `JWUDTool.jar` is in `~/Library/Application Support/MacMan/bin/`.
 - For NKit operations, ensure Mono is installed (`mono --version` in Terminal) and that `NKit.exe` is in `~/Library/Application Support/MacMan/bin/`.
+- For PS4 PKG operations on Apple Silicon, install Rosetta 2 with `softwareupdate --install-rosetta --agree-to-license` — PkgTool has no arm64 build and cannot start without it.
 
 ### If Build & Install fails
 

@@ -117,6 +117,17 @@ struct ToolStatusRow: View {
             case .downloadJar(_, let jarName):
                 installBadge(icon: "☕️", text: "Downloads \(jarName) from GitHub (requires Java)", color: .indigo)
 
+            case .downloadZip(_, let binaryName):
+                VStack(alignment: .leading, spacing: 4) {
+                    installBadge(icon: "⬇️", text: "Downloads \(binaryName) from GitHub (~30 MB)", color: .teal)
+                    if PkgTool.isAppleSilicon && !PkgTool.rosettaInstalled() {
+                        Text("Intel-only binary — needs Rosetta 2: softwareupdate --install-rosetta")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .textSelection(.enabled)
+                    }
+                }
+
             case .bundled:
                 installBadge(icon: "📦", text: "Bundled with MacMan", color: .green)
 
@@ -147,7 +158,7 @@ struct ToolStatusRow: View {
                     .font(.caption)
                     .foregroundStyle(.green)
                 switch tool.installMethod {
-                case .brew, .buildFromSource, .downloadJar:
+                case .brew, .buildFromSource, .downloadJar, .downloadZip:
                     Button("Uninstall") {
                         withAnimation { showLog = true }
                         onUninstall?()
@@ -193,6 +204,14 @@ struct ToolStatusRow: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.indigo)
+                .controlSize(.regular)
+
+            case .downloadZip:
+                Button { withAnimation { showLog = true }; onInstall() } label: {
+                    Label("Download", systemImage: "arrow.down.circle.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
                 .controlSize(.regular)
 
             case .downloadApp(let url, _):

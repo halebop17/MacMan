@@ -306,6 +306,10 @@ struct MissingToolBanner: View {
             Text("Downloads \(jarName) from GitHub (requires Java)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .downloadZip(_, let binaryName):
+            Text("Downloads \(binaryName) from GitHub (~30 MB)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         case .bundled:
             Text("Bundled with MacMan")
                 .font(.caption)
@@ -345,6 +349,13 @@ struct MissingToolBanner: View {
                 Button("Download JAR") { onInstall() }
                     .buttonStyle(.borderedProminent)
                     .tint(.indigo)
+                    .controlSize(.small)
+            }
+        case .downloadZip:
+            if let onInstall {
+                Button("Download") { onInstall() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.teal)
                     .controlSize(.small)
             }
         case .bundled:

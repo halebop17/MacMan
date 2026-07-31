@@ -13,6 +13,8 @@ enum InstallMethod {
     case buildFromSource(deps: [String], repo: String, binaryName: String)
     case downloadApp(url: String, hint: String)
     case downloadJar(url: String, jarName: String)
+    // Downloads a zip archive and pulls a single executable out of it.
+    case downloadZip(url: String, binaryName: String)
     // Ships inside the app bundle (Resources/Binaries) — no install step needed.
     case bundled
     case notAvailableOnMac
@@ -93,8 +95,8 @@ final class ToolDetector: ObservableObject {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
                         self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
-                case .downloadJar(_, let jarName):
-                    let dst = ToolDetector.binDir.appendingPathComponent(jarName)
+                case .downloadJar(_, let fileName), .downloadZip(_, let fileName):
+                    let dst = ToolDetector.binDir.appendingPathComponent(fileName)
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
@@ -141,6 +143,8 @@ final class ToolDetector: ObservableObject {
                     try await buildFromSource(deps: deps, repo: repo, binaryName: binaryName, toolID: toolID)
                 case .downloadJar(let url, let jarName):
                     try await downloadJar(urlString: url, jarName: jarName, toolID: toolID)
+                case .downloadZip(let url, let binaryName):
+                    try await downloadZippedBinary(urlString: url, binaryName: binaryName, toolID: toolID)
                 default:
                     break
                 }
@@ -175,6 +179,70 @@ final class ToolDetector: ObservableObject {
         try? FileManager.default.removeItem(at: dst)
         try FileManager.default.moveItem(at: tmpURL, to: dst)
         appendLog("✓ Installed to \(dst.path)")
+    }
+
+    /// Downloads a zip archive and installs the single executable named
+    /// `binaryName` from it into the MacMan bin directory.
+    private func downloadZippedBinary(urlString: String, binaryName: String, toolID: String) async throws {
+        let appendLog: @Sendable (String) -> Void = { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.installLogs[toolID, default: []].append(line)
+            }
+        }
+        guard let url = URL(string: urlString) else { throw URLError(.badURL) }
+
+        appendLog("→ Downloading \(binaryName)…")
+        let (tmpURL, _) = try await URLSession.shared.download(from: url)
+
+        let fm = FileManager.default
+        let unzipDir = fm.temporaryDirectory.appendingPathComponent("MacMan-unzip-\(toolID)")
+        try? fm.removeItem(at: unzipDir)
+        try fm.createDirectory(at: unzipDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: unzipDir) }
+
+        // URLSession hands back an extension-less temp file; `unzip` wants a path
+        // it can recognise, so give the archive one before extracting.
+        let archive = unzipDir.appendingPathComponent("download.zip")
+        try fm.moveItem(at: tmpURL, to: archive)
+
+        appendLog("→ Extracting…")
+        try await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/unzip"),
+            arguments: ["-o", "-q", archive.path, "-d", unzipDir.path],
+            onOutput: appendLog
+        )
+
+        guard let src = Self.locateFile(named: binaryName, under: unzipDir) else {
+            throw NSError(domain: "MacMan.download", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Downloaded archive did not contain '\(binaryName)'"
+            ])
+        }
+
+        let binDir = ToolDetector.binDir
+        try fm.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let dst = binDir.appendingPathComponent(binaryName)
+        try? fm.removeItem(at: dst)
+        try fm.copyItem(at: src, to: dst)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dst.path)
+        // A quarantine flag inherited from the download would make Gatekeeper block
+        // the helper the first time it is spawned.
+        _ = try? await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/xattr"),
+            arguments: ["-c", dst.path]
+        )
+        appendLog("✓ Installed to \(dst.path)")
+    }
+
+    private static func locateFile(named name: String, under root: URL) -> URL? {
+        let direct = root.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: direct.path) { return direct }
+        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
+            return nil
+        }
+        for case let url as URL in enumerator where url.lastPathComponent == name {
+            return url
+        }
+        return nil
     }
 
     private func runBrew(args: [String], toolID: String) async throws {
@@ -266,6 +334,16 @@ final class ToolDetector: ObservableObject {
             let jar = ToolDetector.binDir.appendingPathComponent(jarName)
             if FileManager.default.fileExists(atPath: jar.path) {
                 return .found(jar)
+            }
+            return .missing
+        }
+
+        // Zipped binaries are stored under their own name in bin, which does not
+        // have to match the tool id.
+        if case .downloadZip(_, let binaryName) = tool.installMethod {
+            let binary = ToolDetector.binDir.appendingPathComponent(binaryName)
+            if FileManager.default.isExecutableFile(atPath: binary.path) {
+                return .found(binary)
             }
             return .missing
         }
@@ -405,6 +483,18 @@ final class ToolDetector: ObservableObject {
                 installMethod: .downloadJar(
                     url: "https://github.com/Maschell/JWUDTool/releases/download/0.4/JWUDTool-0.4.jar",
                     jarName: "JWUDTool.jar"
+                )
+            ),
+            ManagedTool(
+                id: "pkgtool",
+                displayName: "PkgTool (LibOrbisPkg)",
+                description: "Build PS4 PKG files from GP4 projects and unpack PKGs back into GP4 projects",
+                // Upstream only publishes an x86_64 build, which runs under Rosetta 2
+                // on Apple Silicon. It is ~73 MB unpacked, so it is fetched on demand
+                // rather than bundled.
+                installMethod: .downloadZip(
+                    url: PkgTool.downloadURL,
+                    binaryName: PkgTool.binaryName
                 )
             ),
         ]

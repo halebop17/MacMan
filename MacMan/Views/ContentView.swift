@@ -8,6 +8,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case wiiu = "Wii U"
     case cso = "CSO / ZSO"
     case ecm = "ECM"
+    case ps4 = "PS4 PKG"
     case patch = "Patch ROM"
     case verify = "Verify ROM"
     case toolStatus = "Tool Status"
@@ -23,6 +24,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .wiiu: return "tv"
         case .cso: return "memorychip"
         case .ecm: return "square.stack.3d.down.right"
+        case .ps4: return "playstation.logo"
         case .patch: return "bandage"
         case .verify: return "checkmark.seal"
         case .toolStatus: return "wrench.and.screwdriver"
@@ -38,6 +40,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .wiiu: return "WUD · WUX · Extract · Decrypt"
         case .cso: return "PSP"
         case .ecm: return "PS1 BIN compression"
+        case .ps4: return "GP4 ↔ PKG (fake PKG)"
         case .patch: return "IPS · BPS · XDelta"
         case .verify: return "Hash · No-Intro · Redump"
         case .toolStatus: return "Check installed tools"
@@ -73,6 +76,8 @@ struct ContentView: View {
                 CSOConvertView(detector: detector)
             case .ecm:
                 EcmConvertView(detector: detector)
+            case .ps4:
+                PS4ConvertView(detector: detector)
             case .patch:
                 PatchView(detector: detector)
             case .verify:
