@@ -21,24 +21,9 @@ If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting 
 ## Requirements
 
 - macOS 14 or later
-- Xcode 15 or later (to build from source)
 - Homebrew (for installing helper tools — MacMan invokes `brew` on your behalf when you click Install)
 - Java (for Wii U mode) and Mono (for NKit mode) only if you use those modes
 - Rosetta 2 (for PS4 PKG mode on Apple Silicon) — `softwareupdate --install-rosetta --agree-to-license`
-
-## Building
-
-```bash
-git clone <this-repo>
-cd MacMan
-open MacMan.xcodeproj
-# Cmd+R in Xcode
-```
-
-## Documentation
-
-- [`docs/architecture.md`](docs/architecture.md) — module layout, design decisions, and method signatures
-- [`docs/log.md`](docs/log.md) — full development changelog
 
 ---
 
@@ -277,28 +262,9 @@ The Tool Status view shows which helper binaries are installed and available. If
 
 ### If Build & Install fails
 
-`flips` and `wit` are built from source by MacMan, and the upstream Makefiles occasionally change. If Build & Install fails in Tool Status, install them manually and place the binary in `~/Library/Application Support/MacMan/bin/` — MacMan picks it up on the next refresh.
+`flips` and `wit` are built from source by MacMan, and the upstream projects occasionally change in ways that break the build. If Build & Install fails in Tool Status, install the tool yourself and drop the binary into `~/Library/Application Support/MacMan/bin/`:
 
-**flips (IPS/BPS patcher):**
-
-```bash
-brew install flips
-# or build from source:
-git clone https://github.com/Alcaro/Flips
-cd Flips
-make TARGET=cli
-cp flips ~/Library/Application\ Support/MacMan/bin/
-```
-
-**wit (Wiimms ISO Tools):**
-
-```bash
-# Download a prebuilt binary from https://wit.wiimm.de/download.html
-# or build from source:
-git clone https://github.com/Wiimm/wiimms-iso-tools
-cd wiimms-iso-tools/project
-make
-cp bin/wit ~/Library/Application\ Support/MacMan/bin/
-```
+- **flips** (IPS/BPS patcher) — `brew install flips`
+- **wit** (Wiimms ISO Tools) — download a prebuilt binary from [wit.wiimm.de](https://wit.wiimm.de/download.html)
 
 After copying the binary, return to MacMan and the Tool Status view will reflect the install on the next refresh (or relaunch the app).
