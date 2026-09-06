@@ -30,3 +30,6 @@ dmg-settings.py
 
 # DMG build staging folder (contains a fresh app copy at build time)
 dmg/
+
+# Local Claude Code instructions (not published)
+CLAUDE.md
