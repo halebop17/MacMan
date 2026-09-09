@@ -1,8 +1,8 @@
 # MacMan
 
-A native macOS utility for converting and patching game disc images and ROMs. MacMan wraps a collection of well-known open-source CLI tools (`chdman`, `dolphin-tool`, `maxcso`, `xdelta3`, `flips`, `ecm`, `wit`, `JWUDTool`, NKit, `PkgTool`) behind a clean SwiftUI interface, with batch input, drag-and-drop, live logs, and one-click installation for missing tools.
+A native macOS utility for converting and patching game disc images and ROMs. MacMan wraps a collection of well-known open-source CLI tools (`chdman`, `dolphin-tool`, `maxcso`, `xdelta3`, `flips`, `ecm`, `wit`, `JWUDTool`, NKit, `PkgTool`, `nsz`) behind a clean SwiftUI interface, with batch input, drag-and-drop, live logs, and one-click installation for missing tools.
 
-If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting in heavy formats and want them compressed, converted, patched, or identified — this app is for you.
+If you have a folder of PS1, PSP, GameCube, Wii, Wii U, Switch, or Saturn games sitting in heavy formats and want them compressed, converted, patched, or identified — this app is for you.
 
 ## Features at a glance
 
@@ -14,6 +14,7 @@ If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting 
 - **ECM** compression for PS1 BIN images
 - **Wii U** WUD/WUX operations: compress, decompress, extract, decrypt
 - **PS4 PKG** building from GP4 projects and unpacking PKGs back into GP4 projects
+- **Switch NSZ / XCZ** lossless compression of NSP and XCI dumps, and decompression back (Apple Silicon only)
 - **ROM patching** with XDelta, IPS, and BPS
 - **ROM verification** with CRC32 / MD5 / SHA-1 and No-Intro / Redump DAT matching
 - **Tool Status** view to install, build, download, or uninstall every helper tool
@@ -24,6 +25,7 @@ If you have a folder of PS1, PSP, GameCube, Wii, Wii U, or Saturn games sitting 
 - Homebrew (for installing helper tools — MacMan invokes `brew` on your behalf when you click Install)
 - Java (for Wii U mode) and Mono (for NKit mode) only if you use those modes
 - Rosetta 2 (for PS4 PKG mode on Apple Silicon) — `softwareupdate --install-rosetta --agree-to-license`
+- An Apple Silicon Mac and your own `prod.keys` file for Switch NSZ mode — see below
 
 ---
 
@@ -197,6 +199,45 @@ Many PKGs store their filesystem compressed. LibOrbisPkg can read that compressi
 
 ---
 
+## Switch NSZ Mode
+
+Losslessly compress Nintendo Switch dumps with zStandard using [nsz](https://github.com/nicoboss/nsz), and decompress them back to the original file. An NSZ is an NSP whose NCA files have been compressed; an XCZ is the same idea for an XCI. Both stay installable on a modded console.
+
+### Supported directions
+
+- **NSP/XCI → NSZ/XCZ** — compresses a dump. Typical savings are large, and nothing is lost.
+- **NSZ/XCZ → NSP/XCI** — restores the original file. A loose `.ncz` is turned back into an `.nca`.
+- **Verify** — re-hashes an existing dump and reports mismatches without writing anything.
+
+### Requirements
+
+- **An Apple Silicon Mac.** Upstream publishes an arm64 macOS build and nothing for Intel, and Rosetta translates Intel code to ARM rather than the reverse, so there is no way to run it on an Intel Mac. MacMan says so on the tab and disables the converter.
+- **Your own `prod.keys` file.** MacMan cannot supply keys and none are bundled. nsz needs them for every operation, including decompression.
+- `nsz` in `~/Library/Application Support/MacMan/bin/` (MacMan downloads it for you from Tool Status).
+
+If you already keep keys at `~/.switch/prod.keys` or `~/.config/nsz/prod.keys`, MacMan finds them on its own and the `Keys` row shows which file it picked. Otherwise use `Choose…` to point at the file. The choice is remembered between launches, and only the path is stored — the file is never copied.
+
+### Options
+
+- **Level** — 1 to 22, default 18. Higher is smaller and slower; 20 and above want a lot of memory.
+- **Mode** — `Automatic` follows nsz's own defaults (solid for NSP, block for XCI). `Solid` gives the best ratio but the result must be installed or decompressed before it can run. `Block` is slightly larger and supports random read access, so it can be played while still compressed.
+- **Block size** — only shown for block mode. Default is 1 MB.
+- **Verify** — `Quick` checks NCA hashes only. `Full` also checks the container hash; nsz requires `--keep` for that, so the output retains padding and metadata for bit-identical recreation and comes out slightly larger.
+- **Threads** — `Automatic` lets nsz decide.
+- **Long distance mode** — better compression at the cost of memory.
+
+### How to use
+
+1. Pick a direction with the `Direction` picker.
+2. Drop `.nsp`/`.xci` files (compress) or `.nsz`/`.xcz`/`.ncz` files (decompress) into the drop zone.
+3. Check the `Keys` row shows the file you want to use.
+4. Optionally set an output folder and compression options.
+5. Click `Compress`, `Decompress`, or `Verify`.
+
+Decompressing writes the full original file, so keep roughly the uncompressed size free on disk.
+
+---
+
 ## Patch ROM Mode
 
 Apply XDelta, IPS, or BPS patches to ROM files. MacMan auto-detects the patch format from the file extension and routes it to the right tool — XDelta uses `xdelta3`; IPS and BPS use `flips` (Floating IPS).
@@ -259,6 +300,8 @@ The Tool Status view shows which helper binaries are installed and available. If
 - For Wii U operations, ensure Java is installed (`java -version` in Terminal) and that `JWUDTool.jar` is in `~/Library/Application Support/MacMan/bin/`.
 - For NKit operations, ensure Mono is installed (`mono --version` in Terminal) and that `NKit.exe` is in `~/Library/Application Support/MacMan/bin/`.
 - For PS4 PKG operations on Apple Silicon, install Rosetta 2 with `softwareupdate --install-rosetta --agree-to-license` — PkgTool has no arm64 build and cannot start without it.
+- For Switch NSZ operations, a `Keys file required` banner means nsz could not load a `prod.keys`. Point the `Keys` row at your file; a partial or truncated keys file fails the same way as a missing one.
+- Switch NSZ mode is unavailable on Intel Macs. nsz publishes no Intel build, and Rosetta cannot run ARM code on an Intel processor.
 
 ### If Build & Install fails
 

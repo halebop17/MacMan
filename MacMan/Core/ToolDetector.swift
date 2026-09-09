@@ -15,6 +15,8 @@ enum InstallMethod {
     case downloadJar(url: String, jarName: String)
     // Downloads a zip archive and pulls a single executable out of it.
     case downloadZip(url: String, binaryName: String)
+    // Downloads a single executable that is published unarchived.
+    case downloadBinary(url: String, binaryName: String)
     // Ships inside the app bundle (Resources/Binaries) — no install step needed.
     case bundled
     case notAvailableOnMac
@@ -95,7 +97,8 @@ final class ToolDetector: ObservableObject {
                         self.installLogs[toolID, default: []].append("✓ Removed \(dst.path)")
                         self.tools[idx].status = ToolDetector.detect(tool: self.tools[idx])
                     }
-                case .downloadJar(_, let fileName), .downloadZip(_, let fileName):
+                case .downloadJar(_, let fileName), .downloadZip(_, let fileName),
+                     .downloadBinary(_, let fileName):
                     let dst = ToolDetector.binDir.appendingPathComponent(fileName)
                     try FileManager.default.removeItem(at: dst)
                     await MainActor.run {
@@ -145,6 +148,8 @@ final class ToolDetector: ObservableObject {
                     try await downloadJar(urlString: url, jarName: jarName, toolID: toolID)
                 case .downloadZip(let url, let binaryName):
                     try await downloadZippedBinary(urlString: url, binaryName: binaryName, toolID: toolID)
+                case .downloadBinary(let url, let binaryName):
+                    try await downloadBareBinary(urlString: url, binaryName: binaryName, toolID: toolID)
                 default:
                     break
                 }
@@ -178,6 +183,53 @@ final class ToolDetector: ObservableObject {
         let dst = binDir.appendingPathComponent(jarName)
         try? FileManager.default.removeItem(at: dst)
         try FileManager.default.moveItem(at: tmpURL, to: dst)
+        appendLog("✓ Installed to \(dst.path)")
+    }
+
+    /// Places a freshly downloaded executable in the MacMan bin directory and
+    /// makes it runnable. The quarantine flag inherited from the download is
+    /// cleared, or Gatekeeper would block the helper the first time it is spawned.
+    private func installExecutable(from src: URL, named binaryName: String, move: Bool) async throws -> URL {
+        let fm = FileManager.default
+        let binDir = ToolDetector.binDir
+        try fm.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let dst = binDir.appendingPathComponent(binaryName)
+        try? fm.removeItem(at: dst)
+        if move {
+            try fm.moveItem(at: src, to: dst)
+        } else {
+            try fm.copyItem(at: src, to: dst)
+        }
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dst.path)
+        _ = try? await ToolRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/xattr"),
+            arguments: ["-c", dst.path]
+        )
+        return dst
+    }
+
+    /// Installs a single executable that upstream publishes without an archive
+    /// around it.
+    private func downloadBareBinary(urlString: String, binaryName: String, toolID: String) async throws {
+        let appendLog: @Sendable (String) -> Void = { [weak self] line in
+            Task { @MainActor [weak self] in
+                self?.installLogs[toolID, default: []].append(line)
+            }
+        }
+        guard let url = URL(string: urlString) else { throw URLError(.badURL) }
+
+        appendLog("→ Downloading \(binaryName)…")
+        let (tmpURL, response) = try await URLSession.shared.download(from: url)
+        // A 404 from a moved release asset still downloads a body, which would
+        // otherwise be installed as a broken executable.
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            try? FileManager.default.removeItem(at: tmpURL)
+            throw NSError(domain: "MacMan.download", code: http.statusCode, userInfo: [
+                NSLocalizedDescriptionKey: "Download failed with HTTP \(http.statusCode)"
+            ])
+        }
+
+        let dst = try await installExecutable(from: tmpURL, named: binaryName, move: true)
         appendLog("✓ Installed to \(dst.path)")
     }
 
@@ -218,18 +270,7 @@ final class ToolDetector: ObservableObject {
             ])
         }
 
-        let binDir = ToolDetector.binDir
-        try fm.createDirectory(at: binDir, withIntermediateDirectories: true)
-        let dst = binDir.appendingPathComponent(binaryName)
-        try? fm.removeItem(at: dst)
-        try fm.copyItem(at: src, to: dst)
-        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dst.path)
-        // A quarantine flag inherited from the download would make Gatekeeper block
-        // the helper the first time it is spawned.
-        _ = try? await ToolRunner.run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/xattr"),
-            arguments: ["-c", dst.path]
-        )
+        let dst = try await installExecutable(from: src, named: binaryName, move: false)
         appendLog("✓ Installed to \(dst.path)")
     }
 
@@ -338,14 +379,13 @@ final class ToolDetector: ObservableObject {
             return .missing
         }
 
-        // Zipped binaries are stored under their own name in bin, which does not
-        // have to match the tool id.
+        // Downloaded binaries are stored under their own name in bin, which does
+        // not have to match the tool id.
         if case .downloadZip(_, let binaryName) = tool.installMethod {
-            let binary = ToolDetector.binDir.appendingPathComponent(binaryName)
-            if FileManager.default.isExecutableFile(atPath: binary.path) {
-                return .found(binary)
-            }
-            return .missing
+            return downloadedBinaryStatus(named: binaryName)
+        }
+        if case .downloadBinary(_, let binaryName) = tool.installMethod {
+            return downloadedBinaryStatus(named: binaryName)
         }
 
         // NKit v1 ships several .exe front-ends (there is no single NKit.exe) and
@@ -390,6 +430,14 @@ final class ToolDetector: ObservableObject {
 
         if let url = ToolRunner.resolveExecutable(name: tool.id, hints: hints) {
             return .found(url)
+        }
+        return .missing
+    }
+
+    nonisolated private static func downloadedBinaryStatus(named name: String) -> ToolStatus {
+        let binary = ToolDetector.binDir.appendingPathComponent(name)
+        if FileManager.default.isExecutableFile(atPath: binary.path) {
+            return .found(binary)
         }
         return .missing
     }
@@ -495,6 +543,17 @@ final class ToolDetector: ObservableObject {
                 installMethod: .downloadZip(
                     url: PkgTool.downloadURL,
                     binaryName: PkgTool.binaryName
+                )
+            ),
+            ManagedTool(
+                id: "nsz",
+                displayName: "nsz",
+                description: "Compress Nintendo Switch NSP/XCI dumps to NSZ/XCZ and back (Apple Silicon only, requires your own prod.keys)",
+                // Upstream publishes one unarchived arm64 macOS binary and nothing
+                // for Intel, so it is downloaded as-is rather than bundled.
+                installMethod: .downloadBinary(
+                    url: NszTool.downloadURL,
+                    binaryName: NszTool.binaryName
                 )
             ),
         ]

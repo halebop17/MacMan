@@ -128,6 +128,16 @@ struct ToolStatusRow: View {
                     }
                 }
 
+            case .downloadBinary(_, let binaryName):
+                VStack(alignment: .leading, spacing: 4) {
+                    installBadge(icon: "⬇️", text: "Downloads \(binaryName) from GitHub (~10 MB)", color: .teal)
+                    if !NszTool.isAppleSilicon {
+                        Text("Apple Silicon only — there is no Intel build of this tool.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
+
             case .bundled:
                 installBadge(icon: "📦", text: "Bundled with MacMan", color: .green)
 
@@ -158,7 +168,7 @@ struct ToolStatusRow: View {
                     .font(.caption)
                     .foregroundStyle(.green)
                 switch tool.installMethod {
-                case .brew, .buildFromSource, .downloadJar, .downloadZip:
+                case .brew, .buildFromSource, .downloadJar, .downloadZip, .downloadBinary:
                     Button("Uninstall") {
                         withAnimation { showLog = true }
                         onUninstall?()
@@ -213,6 +223,15 @@ struct ToolStatusRow: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
                 .controlSize(.regular)
+
+            case .downloadBinary:
+                Button { withAnimation { showLog = true }; onInstall() } label: {
+                    Label("Download", systemImage: "arrow.down.circle.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+                .controlSize(.regular)
+                .disabled(!NszTool.isAppleSilicon)
 
             case .downloadApp(let url, _):
                 Button {

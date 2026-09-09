@@ -310,6 +310,10 @@ struct MissingToolBanner: View {
             Text("Downloads \(binaryName) from GitHub (~30 MB)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .downloadBinary(_, let binaryName):
+            Text("Downloads \(binaryName) from GitHub (~10 MB)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         case .bundled:
             Text("Bundled with MacMan")
                 .font(.caption)
@@ -352,6 +356,13 @@ struct MissingToolBanner: View {
                     .controlSize(.small)
             }
         case .downloadZip:
+            if let onInstall {
+                Button("Download") { onInstall() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.teal)
+                    .controlSize(.small)
+            }
+        case .downloadBinary:
             if let onInstall {
                 Button("Download") { onInstall() }
                     .buttonStyle(.borderedProminent)
