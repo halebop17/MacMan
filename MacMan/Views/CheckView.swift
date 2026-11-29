@@ -8,6 +8,7 @@ struct CheckView: View {
     @State private var isTargeted = false
     @State private var showDATInfo = false
     @State private var filter: LibraryResult.Kind?
+    @State private var showDATs = false
 
     var body: some View {
         Group {
@@ -41,6 +42,24 @@ struct CheckView: View {
         .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                if model.library?.dats.isEmpty == false {
+                    Button("Your DATs", systemImage: "doc.text.magnifyingglass") { showDATs.toggle() }
+                        .help("See and manage the DATs MacMan compares against")
+                        .popover(isPresented: $showDATs, arrowEdge: .bottom) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Your DATs").font(.headline)
+                                ScrollView { DATListView() }.frame(maxHeight: 320)
+                                HStack {
+                                    Button("Add DAT files…") { chooseDATs() }
+                                    Spacer()
+                                    Link("Get Redump DATs", destination: URL(string: "http://redump.org/downloads/")!)
+                                        .font(.callout)
+                                }
+                            }
+                            .padding(16)
+                            .frame(width: 520)
+                        }
+                }
                 if model.isChecking {
                     Button("Stop", systemImage: "stop.fill") { model.stop() }
                 } else if !model.results.isEmpty {

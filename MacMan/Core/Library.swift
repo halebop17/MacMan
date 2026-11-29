@@ -10,10 +10,20 @@ import Foundation
 /// one has to pick "the PS2 DAT" before checking PS2 games. The parsed index is
 /// cached on disk and rebuilt only when a DAT file changes.
 final class DATLibrary: @unchecked Sendable {
-    struct DAT: Codable {
+    struct DAT: Codable, Identifiable {
+        var id: String { path }
         let name: String
         let path: String
         let games: Int
+        var version: String = ""
+        var date: String = ""
+        var url: URL { URL(fileURLWithPath: path) }
+
+        /// "v20261115-123456" style versions read better as a date.
+        var versionLabel: String {
+            if !date.isEmpty { return date }
+            return version
+        }
     }
 
     struct Rom: Codable {
@@ -101,6 +111,8 @@ final class DATLibrary: @unchecked Sendable {
     // MARK: Loading with an on-disk cache
 
     private struct CachedIndex: Codable {
+        /// Bumped when the cached layout changes, so old caches are rebuilt.
+        var format = 2
         let signature: [String]
         let dats: [DAT]
         let roms: [Rom]
@@ -126,7 +138,7 @@ final class DATLibrary: @unchecked Sendable {
 
         if let data = try? Data(contentsOf: cacheURL),
            let cached = try? PropertyListDecoder().decode(CachedIndex.self, from: data),
-           cached.signature == signature {
+           cached.format == 2, cached.signature == signature {
             return DATLibrary(dats: cached.dats, roms: cached.roms)
         }
 
@@ -138,7 +150,8 @@ final class DATLibrary: @unchecked Sendable {
             let index = Int32(dats.count)
             dats.append(DAT(name: dat.header.isEmpty ? file.deletingPathExtension().lastPathComponent : dat.header,
                             path: file.path,
-                            games: Set(dat.entries.map(\.gameName)).count))
+                            games: Set(dat.entries.map(\.gameName)).count,
+                            version: dat.version, date: dat.date))
             for e in dat.entries {
                 roms.append(Rom(dat: index, game: e.gameName, name: e.romName, size: Int64(e.size ?? 0),
                                 crc: e.crc32?.lowercased() ?? "", sha1: e.sha1?.lowercased() ?? ""))

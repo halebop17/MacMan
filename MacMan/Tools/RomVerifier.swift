@@ -19,6 +19,8 @@ struct DATEntry: Identifiable {
 
 struct DATFile {
     let header: String
+    var version: String = ""
+    var date: String = ""
     let entries: [DATEntry]
 
     /// Look up a ROM by computed hashes. Matches on SHA1 first, then MD5, then CRC32.
@@ -91,7 +93,7 @@ enum RomVerifier {
         guard xmlParser.parse() else {
             throw xmlParser.parserError ?? NSError(domain: "DAT", code: 2, userInfo: [NSLocalizedDescriptionKey: "Failed to parse DAT"])
         }
-        return DATFile(header: parser.header, entries: parser.entries)
+        return DATFile(header: parser.header, version: parser.version, date: parser.date, entries: parser.entries)
     }
 }
 
@@ -128,6 +130,8 @@ private final class DATParser: NSObject, XMLParserDelegate {
     private var inHeader = false
     private var inGame = false
     private var headerName: String?
+    var version = ""
+    var date = ""
     private var currentGame: String?
     private var pendingRoms: [DATEntry] = []
     private var elementText = ""
@@ -165,6 +169,10 @@ private final class DATParser: NSObject, XMLParserDelegate {
             if let name = headerName { header = name }
         case "name" where inHeader:
             headerName = elementText.trimmingCharacters(in: .whitespacesAndNewlines)
+        case "version" where inHeader:
+            version = elementText.trimmingCharacters(in: .whitespacesAndNewlines)
+        case "date" where inHeader:
+            date = elementText.trimmingCharacters(in: .whitespacesAndNewlines)
         case "game", "machine":
             inGame = false
             currentGame = nil

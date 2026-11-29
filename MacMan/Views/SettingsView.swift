@@ -258,6 +258,9 @@ struct LibrarySettingsView: View {
             .padding(14)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
 
+            ScrollView { DATListView() }
+                .frame(maxHeight: 200)
+
             HStack {
                 Button("Add DAT files…") { addDATs() }
                 Button(customFolder.isEmpty ? "Use a folder you already have…" : "Use another folder…") { chooseFolder() }
@@ -391,5 +394,58 @@ struct AutomationSettingsView: View {
         panel.canChooseDirectories = true
         panel.prompt = "Watch"
         if panel.runModal() == .OK, let url = panel.url { watch.add(url, action: .convert) }
+    }
+}
+
+// MARK: - DAT list
+
+/// Every DAT in the library: name, version, games, file. Used in Settings and Check.
+struct DATListView: View {
+    @EnvironmentObject private var check: CheckModel
+    @State private var confirmRemove: DATLibrary.DAT?
+
+    var body: some View {
+        let dats = (check.library?.dats ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        VStack(spacing: 0) {
+            if dats.isEmpty {
+                Text("No DATs yet").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(18)
+            }
+            ForEach(dats) { dat in
+                HStack(spacing: 12) {
+                    Image(systemName: "doc.text").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(dat.name).fontWeight(.medium).lineLimit(1)
+                        Text(detail(dat)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer()
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([dat.url]) } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .buttonStyle(.borderless).help("Show in Finder")
+                    Button { confirmRemove = dat } label: { Image(systemName: "trash") }
+                        .buttonStyle(.borderless).help("Remove this DAT")
+                }
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                if dat.id != dats.last?.id { Divider() }
+            }
+        }
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+        .confirmationDialog("Remove \(confirmRemove?.name ?? "this DAT")?", isPresented: Binding(
+            get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } })) {
+            Button("Move to Trash", role: .destructive) {
+                if let dat = confirmRemove { check.removeDAT(dat) }
+                confirmRemove = nil
+            }
+        } message: {
+            Text("The DAT file goes to the Trash. Your games aren't touched.")
+        }
+    }
+
+    private func detail(_ dat: DATLibrary.DAT) -> String {
+        var parts: [String] = []
+        if !dat.versionLabel.isEmpty { parts.append(dat.versionLabel) }
+        parts.append("\(dat.games.formatted()) games")
+        parts.append(dat.url.lastPathComponent)
+        return parts.joined(separator: " · ")
     }
 }

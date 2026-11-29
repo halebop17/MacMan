@@ -51,6 +51,12 @@ final class CheckModel: ObservableObject {
         }
     }
 
+    /// Moves a DAT to the Trash and reloads the library.
+    func removeDAT(_ dat: DATLibrary.DAT) {
+        try? FileManager.default.trashItem(at: dat.url, resultingItemURL: nil)
+        loadLibrary()
+    }
+
     func importDATs(_ urls: [URL]) {
         libraryState = .loading("Adding DATs…")
         Task {
