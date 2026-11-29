@@ -1,61 +1,70 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Check: compare games against a No-Intro or Redump DAT and say which are perfect.
-///
-/// First version (1.0): loose, uncompressed files and one DAT file at a time.
-/// Looking inside CHD/RVZ/CSO and a whole DAT folder come with the Library update.
+/// Check: compare games against every DAT in the library and say which are
+/// perfect, misnamed, unknown, duplicated or damaged.
 struct CheckView: View {
-    @AppStorage("check.datPath") private var datPath = ""
-    @State private var dat: DATIndex?
-    @State private var datError: String?
-    @State private var results: [CheckResult] = []
-    @State private var isChecking = false
-    @State private var checked = 0
-    @State private var total = 0
+    @EnvironmentObject private var model: CheckModel
     @State private var isTargeted = false
-    @State private var task: Task<Void, Never>?
     @State private var showDATInfo = false
+    @State private var filter: LibraryResult.Kind?
 
     var body: some View {
         Group {
-            if dat == nil {
+            switch model.libraryState {
+            case .loading(let message):
+                VStack(spacing: 12) { ProgressView(); Text(message).foregroundStyle(.secondary) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .empty, .failed:
                 noDATState
-            } else if results.isEmpty && !isChecking {
-                dropState
-            } else {
-                resultsState
+            case .ready:
+                if model.results.isEmpty && !model.isChecking { dropState } else { resultsState }
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            guard dat != nil, !isChecking else { return false }
             Task {
                 var urls: [URL] = []
                 for provider in providers {
                     if let url = await DropZoneView.loadFileURL(from: provider) { urls.append(url) }
                 }
-                check(urls)
+                // DAT files dropped here go into the library; anything else gets checked.
+                let dats = urls.filter { ["dat", "xml"].contains($0.pathExtension.lowercased()) }
+                if !dats.isEmpty || model.libraryState != .ready {
+                    model.importDATs(dats.isEmpty ? urls : dats)
+                } else {
+                    model.check(urls)
+                }
             }
             return true
         }
         .navigationTitle("Check")
-        .navigationSubtitle(dat.map { "Compared with \($0.name)" } ?? "")
+        .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if dat != nil {
-                    Button("Change DAT…", systemImage: "doc.badge.gearshape") { chooseDAT() }
-                }
-                if !results.isEmpty && !isChecking {
-                    Button("Clear", systemImage: "xmark.circle") { results = [] }
-                }
-                if isChecking {
-                    Button("Stop", systemImage: "stop.fill") { task?.cancel() }
+                if model.isChecking {
+                    Button("Stop", systemImage: "stop.fill") { model.stop() }
+                } else if !model.results.isEmpty {
+                    Button("Check more…", systemImage: "plus") { chooseFiles() }
+                    Button("Clear", systemImage: "xmark.circle") { model.clear() }
                 }
             }
         }
-        .task { loadSavedDAT() }
+        .task {
+            if model.library == nil { model.loadLibrary() }
+        }
+        .alert("Check", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+            Button("OK") { model.message = nil }
+        } message: {
+            Text(model.message ?? "")
+        }
     }
 
-    // MARK: States
+    private var subtitle: String {
+        guard let lib = model.library, !lib.dats.isEmpty else { return "" }
+        return "\(lib.dats.count) DATs · \(lib.gameCount.formatted()) games"
+    }
+
+    // MARK: No DATs yet
 
     private var noDATState: some View {
         VStack(spacing: 22) {
@@ -65,7 +74,7 @@ struct CheckView: View {
             VStack(spacing: 8) {
                 Text("Check your games against the official lists").font(.title2).fontWeight(.semibold)
                 HStack(spacing: 4) {
-                    Text("MacMan needs a DAT file: a list of every known good copy of each game.")
+                    Text("MacMan needs DAT files: lists of every known good copy of each game.")
                         .foregroundStyle(.secondary)
                     Button("What are DATs?") { showDATInfo.toggle() }
                         .buttonStyle(.link)
@@ -73,26 +82,32 @@ struct CheckView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                datSourceRow(title: "Disc games", detail: "PS1, PS2, GameCube, Wii, Saturn…",
-                             button: "Get Redump DATs", url: "http://redump.org/downloads/")
-                datSourceRow(title: "Cartridge games", detail: "NES, SNES, Game Boy, GBA, DS…",
-                             button: "Get No-Intro DATs", url: "https://datomatic.no-intro.org/")
+                sourceRow(title: "Disc games", detail: "PS1, PS2, GameCube, Wii, Saturn…",
+                          button: "Get Redump DATs", url: "http://redump.org/downloads/")
+                Divider()
+                sourceRow(title: "Cartridge games", detail: "NES, SNES, Game Boy, GBA, DS… Download the daily pack (a .zip).",
+                          button: "Get No-Intro DATs", url: "https://datomatic.no-intro.org/index.php?page=download&s=64&op=daily")
             }
             .padding(16)
-            .frame(width: 480)
+            .frame(width: 520)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-            Button("Choose a DAT file…") { chooseDAT() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            if let datError {
-                Text(datError).font(.callout).foregroundStyle(.red)
+            VStack(spacing: 8) {
+                Button("Add DAT files…") { chooseDATs() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                Text("Or drop .dat files or a No-Intro .zip here. You only do this once.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if case .failed(let why) = model.libraryState {
+                Text(why).font(.callout).foregroundStyle(.red)
             }
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isTargeted ? Color.accentColor.opacity(0.05) : .clear)
     }
 
-    private func datSourceRow(title: String, detail: String, button: String, url: String) -> some View {
+    private func sourceRow(title: String, detail: String, button: String, url: String) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
@@ -115,156 +130,193 @@ struct CheckView: View {
         .frame(width: 320)
     }
 
+    // MARK: Ready to check
+
     private var dropState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "arrow.down.to.line")
-                .font(.system(size: 34, weight: .regular))
-                .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
-            Text("Drop games to check").font(.title2).fontWeight(.semibold)
-            Text("Files or folders. Compressed files (CHD, RVZ, CSO) can be checked in a later update.")
-                .foregroundStyle(.secondary)
-            Button("or choose files…") { chooseFiles() }.buttonStyle(.link)
+        VStack(spacing: 0) {
+            Spacer(minLength: 24)
+            Button(action: chooseFiles) {
+                VStack(spacing: 14) {
+                    Image(systemName: "checkmark.shield")
+                        .font(.system(size: 34))
+                        .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
+                    Text("Drop games to check").font(.title2).fontWeight(.semibold)
+                    Text("Files, folders, archives, CHD, RVZ and CSO. Nothing is changed until you say so.")
+                        .foregroundStyle(.secondary)
+                    Text("or choose files…").foregroundStyle(Color.accentColor)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 320)
+                .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(isTargeted ? Color.accentColor.opacity(0.08) : Color.primary.opacity(0.02)))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(isTargeted ? Color.accentColor : Color.primary.opacity(0.15),
+                                  style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: 620)
+            .padding(32)
+            Spacer(minLength: 24)
         }
-        .frame(maxWidth: 620)
-        .frame(height: 320)
-        .frame(maxWidth: .infinity)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(isTargeted ? Color.accentColor : Color.primary.opacity(0.15),
-                              style: StrokeStyle(lineWidth: 1.5, dash: [7, 5]))
-                .frame(maxWidth: 620)
-        )
-        .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    // MARK: Results
+
+    private func count(_ kind: LibraryResult.Kind) -> Int { model.results.filter { $0.kind == kind }.count }
+
     private var resultsState: some View {
-        let perfect = results.filter { $0.kind == .verified }.count
-        let wrongName = results.filter { $0.kind == .wrongName }.count
-        let unknown = results.filter { $0.kind == .notInDAT }.count
-        let skipped = results.filter { $0.kind == .notChecked }.count
-        let needsLook = results.filter { $0.kind != .verified }
+        let perfect = count(.verified)
+        let needsLook = model.results.filter { $0.kind != .verified }
+        let shown = filter.map { kind in needsLook.filter { $0.kind == kind } } ?? needsLook
+        let renamable = model.renamable.count
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if isChecking {
-                        Text("Checking \(checked) of \(total)…").font(.title).bold()
-                        ProgressView(value: Double(checked), total: Double(max(total, 1))).padding(.top, 6)
-                    } else {
-                        Text("\(perfect) of \(results.count) \(results.count == 1 ? "file is" : "files are") perfect")
-                            .font(.title).bold()
-                        Text(needsLook.isEmpty ? "Everything matches the list." : "\(needsLook.count) need a look.")
-                            .foregroundStyle(.secondary)
+                HStack(alignment: .lastTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if model.isChecking {
+                            Text("Checking \(model.checked) of \(model.total)…").font(.title).bold()
+                            Text("Compressed files are unpacked to a scratch folder to be checked, so large discs take a while.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("\(perfect) of \(model.results.count) \(model.results.count == 1 ? "game is" : "games are") perfect")
+                                .font(.title).bold()
+                            Text(needsLook.isEmpty ? "Everything matches your DATs." :
+                                 renamable > 0 ? "\(needsLook.count) need a look. \(renamable) can be fixed in one click." :
+                                 "\(needsLook.count) need a look.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if !model.isChecking && renamable > 0 {
+                        Button("Fix \(renamable) \(renamable == 1 ? "name" : "names")") { model.fixNames() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
                     }
                 }
 
-                if !results.isEmpty {
+                if model.isChecking {
+                    ProgressView(value: Double(model.checked), total: Double(max(model.total, 1)))
+                }
+
+                if !model.results.isEmpty {
                     GeometryReader { geo in
                         HStack(spacing: 2) {
-                            segment(perfect, .green, geo.size.width)
-                            segment(wrongName, .blue, geo.size.width)
-                            segment(unknown, .gray, geo.size.width)
-                            segment(skipped, .gray.opacity(0.4), geo.size.width)
+                            ForEach(LibraryResult.Kind.allCases, id: \.self) { kind in
+                                let n = count(kind)
+                                if n > 0 {
+                                    kind.color.frame(width: max(4, geo.size.width * CGFloat(n) / CGFloat(model.results.count) - 2))
+                                }
+                            }
                         }
                     }
                     .frame(height: 10)
                     .clipShape(Capsule())
 
-                    HStack(spacing: 12) {
-                        statTile(perfect, "Verified", .green)
-                        statTile(wrongName, "Wrong name", .blue)
-                        statTile(unknown, "Not in this DAT", .gray)
-                        statTile(skipped, "Not checked yet", .gray.opacity(0.5))
+                    HStack(spacing: 10) {
+                        ForEach(LibraryResult.Kind.allCases.filter { $0 != .notChecked || count(.notChecked) > 0 }, id: \.self) { kind in
+                            tile(kind)
+                        }
                     }
                 }
 
-                if !needsLook.isEmpty {
+                if !shown.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Needs a look").font(.callout).fontWeight(.semibold).foregroundStyle(.secondary)
-                            .padding(.horizontal, 16).padding(.vertical, 10)
+                        HStack {
+                            Text(filter.map { $0.title } ?? "Needs a look").font(.callout).fontWeight(.semibold)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if filter != nil { Button("Show all") { filter = nil }.buttonStyle(.link).font(.callout) }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 10)
                         Divider()
-                        ForEach(needsLook) { result in
-                            resultRow(result)
+                        ForEach(shown) { result in
+                            row(result)
                             Divider()
                         }
                     }
                     .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
                 }
+
+                if !model.isChecking && !model.missing.isEmpty {
+                    missingSection
+                }
             }
             .padding(28)
         }
     }
 
-    private func segment(_ count: Int, _ color: Color, _ width: CGFloat) -> some View {
-        let share = results.isEmpty ? 0 : CGFloat(count) / CGFloat(results.count)
-        return color.frame(width: count == 0 ? 0 : max(4, width * share))
-    }
-
-    private func statTile(_ value: Int, _ label: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(value)").font(.title2).bold()
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 8, height: 8)
-                Text(label).font(.caption).foregroundStyle(.secondary)
+    private func tile(_ kind: LibraryResult.Kind) -> some View {
+        Button {
+            filter = (filter == kind || kind == .verified) ? nil : kind
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(count(kind))").font(.title2).bold()
+                HStack(spacing: 6) {
+                    Circle().fill(kind.color).frame(width: 8, height: 8)
+                    Text(kind.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(Color.primary.opacity(filter == kind ? 0.09 : 0.04), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+        .buttonStyle(.plain)
     }
 
-    private func resultRow(_ result: CheckResult) -> some View {
+    private func row(_ result: LibraryResult) -> some View {
         HStack(alignment: .top, spacing: 16) {
             HStack(spacing: 6) {
                 Circle().fill(result.kind.color).frame(width: 8, height: 8)
                 Text(result.kind.title).font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 130, alignment: .leading)
+            .frame(width: 120, alignment: .leading)
             .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
-                Text(result.url.lastPathComponent).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                Text(result.detail).font(.caption).foregroundStyle(.secondary)
+                Text(result.item.primaryURL.lastPathComponent).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                Text(result.detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.url]) }
+            if result.kind == .wrongName && !result.renames.isEmpty {
+                Button("Rename") { model.fixNames(result) }.controlSize(.small)
+            }
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.item.primaryURL]) }
                 .controlSize(.small)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
 
-    // MARK: Work
-
-    private func loadSavedDAT() {
-        guard dat == nil, !datPath.isEmpty else { return }
-        loadDAT(URL(fileURLWithPath: datPath))
-    }
-
-    private func chooseDAT() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowedContentTypes = [.xml, .data]
-        panel.prompt = "Use DAT"
-        panel.message = "Choose a No-Intro or Redump DAT file (.dat or .xml)"
-        if panel.runModal() == .OK, let url = panel.url { loadDAT(url) }
-    }
-
-    private func loadDAT(_ url: URL) {
-        datError = nil
-        Task {
-            do {
-                let index = try await Task.detached { try DATIndex(url: url) }.value
-                dat = index
-                datPath = url.path
-                results = []
-            } catch {
-                datError = "Couldn't read that DAT file. Make sure it's a No-Intro or Redump XML DAT."
+    private var missingSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Missing from your collection").font(.callout).fontWeight(.semibold).foregroundStyle(.secondary)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+            Divider()
+            ForEach(model.missing) { m in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(m.datName).fontWeight(.medium)
+                        Text("You have \(m.have) of \(m.total.formatted()) · \(m.missingGames.count.formatted()) missing")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !m.missingGames.isEmpty {
+                        Button("Export fixdat…") { model.exportFixdat(m) }.controlSize(.small)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                Divider()
             }
         }
+        .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
     }
+
+    // MARK: Pickers
 
     private func chooseFiles() {
         let panel = NSOpenPanel()
@@ -272,102 +324,29 @@ struct CheckView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = "Check"
-        if panel.runModal() == .OK { check(panel.urls) }
+        if panel.runModal() == .OK { model.check(panel.urls) }
     }
 
-    private static let notHashed: Set<String> = ["cue", "gdi", "m3u", "txt", "nfo", "jpg", "png", "dat", "xml", "sav", "srm"]
-    private static let compressed: Set<String> = ["chd", "rvz", "gcz", "wia", "cso", "zso", "nsz", "xcz", "wua", "zip", "7z", "rar"]
-
-    private func check(_ urls: [URL]) {
-        guard let dat else { return }
-        let files = GameDetector.expand(urls).filter { !Self.notHashed.contains($0.pathExtension.lowercased()) }
-        results = []
-        total = files.count
-        checked = 0
-        isChecking = true
-
-        task = Task {
-            for file in files {
-                if Task.isCancelled { break }
-                let result: CheckResult
-                if Self.compressed.contains(file.pathExtension.lowercased()) {
-                    result = CheckResult(url: file, kind: .notChecked, detail: "Looking inside compressed files comes in a later update")
-                } else if let hashes = try? await RomVerifier.hash(url: file) {
-                    result = dat.check(file, hashes: hashes)
-                } else {
-                    result = CheckResult(url: file, kind: .notChecked, detail: "Couldn't read this file")
-                }
-                results.append(result)
-                checked += 1
-            }
-            isChecking = false
-        }
+    private func chooseDATs() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        panel.message = "Choose .dat files, or the No-Intro daily pack (.zip)"
+        if panel.runModal() == .OK { model.importDATs(panel.urls) }
     }
 }
 
-// MARK: - Model
-
-struct CheckResult: Identifiable {
-    enum Kind {
-        case verified, wrongName, notInDAT, notChecked
-
-        var title: String {
-            switch self {
-            case .verified: return "Verified"
-            case .wrongName: return "Wrong name"
-            case .notInDAT: return "Not in this DAT"
-            case .notChecked: return "Not checked"
-            }
+extension LibraryResult.Kind {
+    var color: Color {
+        switch self {
+        case .verified: return .green
+        case .wrongName: return .blue
+        case .notInDATs: return .gray
+        case .duplicate: return .orange
+        case .damaged: return .red
+        case .notChecked: return .gray.opacity(0.4)
         }
-
-        var color: Color {
-            switch self {
-            case .verified: return .green
-            case .wrongName: return .blue
-            case .notInDAT: return .gray
-            case .notChecked: return .gray.opacity(0.5)
-            }
-        }
-    }
-
-    let id = UUID()
-    let url: URL
-    let kind: Kind
-    let detail: String
-}
-
-/// A DAT file indexed by hash, so checking thousands of files stays fast.
-struct DATIndex: Sendable {
-    let name: String
-    private let bySHA1: [String: DATEntry]
-    private let byMD5: [String: DATEntry]
-    private let byCRC: [String: DATEntry]
-
-    init(url: URL) throws {
-        let dat = try RomVerifier.parseDAT(url: url)
-        name = dat.header.isEmpty ? url.deletingPathExtension().lastPathComponent : dat.header
-        var sha: [String: DATEntry] = [:], md5: [String: DATEntry] = [:], crc: [String: DATEntry] = [:]
-        for entry in dat.entries {
-            if let h = entry.sha1?.lowercased(), !h.isEmpty { sha[h] = sha[h] ?? entry }
-            if let h = entry.md5?.lowercased(), !h.isEmpty { md5[h] = md5[h] ?? entry }
-            if let h = entry.crc32?.lowercased(), !h.isEmpty { crc[h] = crc[h] ?? entry }
-        }
-        guard !dat.entries.isEmpty else {
-            throw NSError(domain: "DAT", code: 3, userInfo: [NSLocalizedDescriptionKey: "No games in DAT"])
-        }
-        bySHA1 = sha
-        byMD5 = md5
-        byCRC = crc
-    }
-
-    func check(_ file: URL, hashes: RomHashes) -> CheckResult {
-        let entry = bySHA1[hashes.sha1.lowercased()] ?? byMD5[hashes.md5.lowercased()] ?? byCRC[hashes.crc32.lowercased()]
-        guard let entry else {
-            return CheckResult(url: file, kind: .notInDAT, detail: "No match. Could be a hack, a translation or a bad dump.")
-        }
-        if entry.romName == file.lastPathComponent {
-            return CheckResult(url: file, kind: .verified, detail: entry.gameName)
-        }
-        return CheckResult(url: file, kind: .wrongName, detail: "Official name: \(entry.romName)")
     }
 }

@@ -46,6 +46,8 @@
 		A105 /* ConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B105 /* ConvertView.swift */; };
 		A106 /* CheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B106 /* CheckView.swift */; };
 		A107 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B107 /* SettingsView.swift */; };
+		A108 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = B108 /* Library.swift */; };
+		A109 /* CheckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B109 /* CheckModel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -89,6 +91,8 @@
 		B105 /* ConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertView.swift; sourceTree = "<group>"; };
 		B106 /* CheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckView.swift; sourceTree = "<group>"; };
 		B107 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B108 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		B109 /* CheckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -124,6 +128,8 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B109 /* CheckModel.swift */,
+				B108 /* Library.swift */,
 				B104 /* ConvertEngine.swift */,
 				B103 /* JobSupport.swift */,
 				B102 /* ConvertSettings.swift */,
@@ -237,6 +243,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A109 /* CheckModel.swift in Sources */,
+				A108 /* Library.swift in Sources */,
 				A107 /* SettingsView.swift in Sources */,
 				A106 /* CheckView.swift in Sources */,
 				A105 /* ConvertView.swift in Sources */,

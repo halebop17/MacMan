@@ -5,6 +5,8 @@ struct SettingsView: View {
         TabView {
             SystemsSettingsView()
                 .tabItem { Label("Systems", systemImage: "gamecontroller") }
+            LibrarySettingsView()
+                .tabItem { Label("Library", systemImage: "books.vertical") }
             KeysSettingsView()
                 .tabItem { Label("Keys", systemImage: "key") }
         }
@@ -211,5 +213,104 @@ struct KeysSettingsView: View {
         panel.prompt = "Use Keys"
         panel.message = "Choose your prod.keys file"
         if panel.runModal() == .OK, let url = panel.url { done(url) }
+    }
+}
+
+// MARK: - Library
+
+/// Where the DATs live and what's in them.
+struct LibrarySettingsView: View {
+    @EnvironmentObject private var check: CheckModel
+    @AppStorage(DATLibrary.folderKey) private var customFolder = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Library").font(.title2).bold()
+                Text("The DATs Check compares your games against. Set this up once; every DAT in the folder is used.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "folder").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(customFolder.isEmpty ? "MacMan's DAT folder" : URL(fileURLWithPath: customFolder).lastPathComponent)
+                            .fontWeight(.medium)
+                        Text(DATLibrary.folder.path).font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    Spacer()
+                    Button("Open") {
+                        try? FileManager.default.createDirectory(at: DATLibrary.folder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(DATLibrary.folder)
+                    }
+                }
+                Divider()
+                HStack {
+                    statusText
+                    Spacer()
+                    Button("Read again") { check.loadLibrary() }
+                }
+            }
+            .padding(14)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+            HStack {
+                Button("Add DAT files…") { addDATs() }
+                Button(customFolder.isEmpty ? "Use a folder you already have…" : "Use another folder…") { chooseFolder() }
+                if !customFolder.isEmpty {
+                    Button("Use MacMan's folder") { customFolder = ""; check.loadLibrary() }
+                }
+            }
+
+            HStack(spacing: 16) {
+                Link("Get Redump DATs", destination: URL(string: "http://redump.org/downloads/")!)
+                Link("Get No-Intro DATs", destination: URL(string: "https://datomatic.no-intro.org/index.php?page=download&s=64&op=daily")!)
+            }
+            .font(.callout)
+
+            Spacer()
+            Label("DATs contain no games, only fingerprints. Nothing is uploaded.", systemImage: "lock")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(24)
+        .task { if check.library == nil { check.loadLibrary() } }
+    }
+
+    @ViewBuilder
+    private var statusText: some View {
+        switch check.libraryState {
+        case .loading(let message):
+            HStack(spacing: 6) { ProgressView().controlSize(.small); Text(message).font(.callout) }
+        case .empty:
+            Text("No DATs yet").font(.callout).foregroundStyle(.secondary)
+        case .failed(let why):
+            Text(why).font(.callout).foregroundStyle(.red)
+        case .ready:
+            let lib = check.library
+            Text("\(lib?.dats.count ?? 0) DATs · \((lib?.gameCount ?? 0).formatted()) games")
+                .font(.callout)
+        }
+    }
+
+    private func addDATs() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        panel.message = "Choose .dat files, or the No-Intro daily pack (.zip)"
+        if panel.runModal() == .OK { check.importDATs(panel.urls) }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.prompt = "Use Folder"
+        if panel.runModal() == .OK, let url = panel.url {
+            customFolder = url.path
+            check.loadLibrary()
+        }
     }
 }
