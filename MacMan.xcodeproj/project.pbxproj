@@ -79,6 +79,11 @@
 		ZSTDBF24 /* zstd_decompress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR24 /* zstd_decompress.c */; };
 		ZSTDBF25 /* zstd_decompress_block.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR25 /* zstd_decompress_block.c */; };
 		A111 /* Z3DS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B111 /* Z3DS.swift */; };
+		ZARBF0 /* zarchivewriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ZARFR0 /* zarchivewriter.cpp */; };
+		ZARBF1 /* zarchivereader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ZARFR1 /* zarchivereader.cpp */; };
+		ZARBF2 /* sha_256.c in Sources */ = {isa = PBXBuildFile; fileRef = ZARFR2 /* sha_256.c */; };
+		ZARBF3 /* zarchive_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ZARFR3 /* zarchive_bridge.cpp */; };
+		A112 /* WUA.swift in Sources */ = {isa = PBXBuildFile; fileRef = B112 /* WUA.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -157,6 +162,11 @@
 		ZSTDFR25 /* zstd_decompress_block.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decompress/zstd_decompress_block.c; sourceTree = "<group>"; };
 		BRIDGEFR /* MacMan-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MacMan-Bridging-Header.h"; sourceTree = "<group>"; };
 		B111 /* Z3DS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Z3DS.swift; sourceTree = "<group>"; };
+		ZARFR0 /* zarchivewriter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/zarchivewriter.cpp; sourceTree = "<group>"; };
+		ZARFR1 /* zarchivereader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = src/zarchivereader.cpp; sourceTree = "<group>"; };
+		ZARFR2 /* sha_256.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = src/sha_256.c; sourceTree = "<group>"; };
+		ZARFR3 /* zarchive_bridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = zarchive_bridge.cpp; sourceTree = "<group>"; };
+		B112 /* WUA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WUA.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -184,6 +194,7 @@
 				B001 /* MacManApp.swift */,
 				BRIDGEFR /* MacMan-Bridging-Header.h */,
 				ZSTDGROUP /* zstd */,
+				ZARGROUP /* zarchive */,
 				COREGROUP /* Core */,
 				TOOLSGROUP /* Tools */,
 				VIEWSGROUP /* Views */,
@@ -196,6 +207,7 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B112 /* WUA.swift */,
 				B111 /* Z3DS.swift */,
 				B110 /* AppServices.swift */,
 				B109 /* CheckModel.swift */,
@@ -306,6 +318,18 @@
 			path = Vendor/zstd;
 			sourceTree = "<group>";
 		};
+		ZARGROUP /* zarchive */ = {
+			isa = PBXGroup;
+			children = (
+				ZARFR0 /* zarchivewriter.cpp */,
+				ZARFR1 /* zarchivereader.cpp */,
+				ZARFR2 /* sha_256.c */,
+				ZARFR3 /* zarchive_bridge.cpp */,
+			);
+			name = zarchive;
+			path = Vendor/zarchive;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -407,6 +431,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A112 /* WUA.swift in Sources */,
+				ZARBF0 /* zarchivewriter.cpp in Sources */,
+				ZARBF1 /* zarchivereader.cpp in Sources */,
+				ZARBF2 /* sha_256.c in Sources */,
+				ZARBF3 /* zarchive_bridge.cpp in Sources */,
 				A111 /* Z3DS.swift in Sources */,
 				ZSTDBF00 /* debug.c in Sources */,
 				ZSTDBF01 /* entropy_common.c in Sources */,
@@ -539,6 +568,8 @@
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				SWIFT_OBJC_BRIDGING_HEADER = "MacMan/MacMan-Bridging-Header.h";
+				HEADER_SEARCH_PATHS = ("$(inherited)", "\"$(SRCROOT)/MacMan/Vendor/zarchive/include\"", "\"$(SRCROOT)/MacMan/Vendor/zstd\"");
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				GCC_PREPROCESSOR_DEFINITIONS = ("ZSTD_DISABLE_ASM=1", "$(inherited)");
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -564,6 +595,8 @@
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
 				SWIFT_OBJC_BRIDGING_HEADER = "MacMan/MacMan-Bridging-Header.h";
+				HEADER_SEARCH_PATHS = ("$(inherited)", "\"$(SRCROOT)/MacMan/Vendor/zarchive/include\"", "\"$(SRCROOT)/MacMan/Vendor/zstd\"");
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				GCC_PREPROCESSOR_DEFINITIONS = ("ZSTD_DISABLE_ASM=1", "$(inherited)");
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;

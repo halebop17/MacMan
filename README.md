@@ -12,6 +12,7 @@ Drop your games onto MacMan. It works out what each one is, picks the best forma
   - PSP for a real PSP → **CSO**, PS2 for Open PS2 Loader → **ZSO**
   - Switch NSP/XCI → **NSZ/XCZ**, Wii U WUD → **WUX**
   - 3DS (decrypted .3ds, .cci, .cxi, .cia, .3dsx) → **Z3DS** for Azahar
+  - Wii U game folders (with their update and DLC) → **WUA** for Cemu
   - Already-compressed files can be turned back into ISO, BIN/CUE, GDI, NSP, XCI or WUD.
 - **Check.** Compare your games against a No-Intro or Redump DAT and see which are perfect, misnamed or unknown.
 - **Advanced tools.** The individual converters (CHD, RVZ, WBFS, NKit, CSO, ECM, Wii U, PS4 PKG, Switch NSZ, Patch) with every option, tucked away in the sidebar.

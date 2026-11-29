@@ -82,6 +82,8 @@ enum SourceFormat: String, Codable {
     case wud, wux, wua
     case nsp, xci, nsz, xcz
     case threeDS
+    /// A decrypted Wii U title folder (code / content / meta).
+    case wiiUFolder
     /// Azahar's compressed 3DS container (.zcci, .zcia, .z3dsx, .zcxi).
     case z3ds
     case cartridge
@@ -92,6 +94,7 @@ enum SourceFormat: String, Codable {
         case .gdi: return "GDI"
         case .threeDS: return "3DS"
         case .z3ds: return "Z3DS"
+        case .wiiUFolder: return "Folder"
         case .cartridge: return "ROM"
         default: return rawValue.uppercased()
         }
@@ -116,6 +119,8 @@ struct DetectedGame: Identifiable, Hashable {
     let discGroup: String?
     /// Set when the game was unpacked from an archive; the archive is the "original".
     var sourceArchive: URL? = nil
+    /// Wii U title folders that belong to this game (base, update, DLC).
+    var wiiUTitles: [WiiUTitle] = []
 }
 
 // MARK: - Detector
@@ -153,11 +158,15 @@ enum GameDetector {
         }
 
         var games: [DetectedGame] = []
+        var titles: [WiiUTitle] = []
         for file in files where !claimed.contains(file.standardizedFileURL) {
-            if let game = classify(file, sheetTracks: sheets[file]) {
+            if WiiUTitle.isTitleFolder(file) {
+                if let title = WiiUTitle.read(file) { titles.append(title) }
+            } else if let game = classify(file, sheetTracks: sheets[file]) {
                 games.append(game)
             }
         }
+        games += wiiUGames(titles)
         return games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -176,8 +185,19 @@ enum GameDetector {
                     includingPropertiesForKeys: [.isRegularFileKey],
                     options: [.skipsHiddenFiles, .skipsPackageDescendants]
                 )
+                if WiiUTitle.isTitleFolder(url) {
+                    // A Wii U title folder is one game, not a pile of files.
+                    if seen.insert(url.standardizedFileURL).inserted { result.append(url) }
+                    continue
+                }
                 while let item = walker?.nextObject() as? URL {
-                    let isFile = (try? item.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile ?? false
+                    let values = try? item.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
+                    if values?.isDirectory == true, WiiUTitle.isTitleFolder(item) {
+                        walker?.skipDescendants()
+                        if seen.insert(item.standardizedFileURL).inserted { result.append(item) }
+                        continue
+                    }
+                    let isFile = values?.isRegularFile ?? false
                     if isFile, seen.insert(item.standardizedFileURL).inserted { result.append(item) }
                 }
             } else if seen.insert(url.standardizedFileURL).inserted {
@@ -261,6 +281,34 @@ enum GameDetector {
             discNumber: disc?.number,
             discGroup: disc?.group
         )
+    }
+
+    /// Wii U title folders grouped per game: a base game with its update and
+    /// DLC becomes one row, so they end up in one .wua.
+    private static func wiiUGames(_ titles: [WiiUTitle]) -> [DetectedGame] {
+        Dictionary(grouping: titles, by: \.titleLow).values.map { group in
+            let sorted = group.sorted { $0.titleID < $1.titleID }
+            let base = sorted.first { $0.kind == "Game" } ?? sorted[0]
+            let name = base.name.map { $0.replacingOccurrences(of: "/", with: "-") } ?? base.folder.lastPathComponent
+            var game = DetectedGame(
+                name: name, system: .wiiU, format: .wiiUFolder, primaryURL: base.folder,
+                memberURLs: sorted.map(\.folder),
+                totalBytes: sorted.reduce(0) { $0 + folderSize($1.folder) },
+                discNumber: nil, discGroup: nil
+            )
+            game.wiiUTitles = sorted
+            return game
+        }
+    }
+
+    static func folderSize(_ url: URL) -> Int64 {
+        var total: Int64 = 0
+        let walker = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
+        while let item = walker?.nextObject() as? URL {
+            let v = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            if v?.isRegularFile == true { total += Int64(v?.fileSize ?? 0) }
+        }
+        return total
     }
 
     static func fileSize(_ url: URL) -> Int64 {
@@ -498,3 +546,56 @@ enum CHDHeader {
         (0..<8).reduce(UInt64(0)) { ($0 << 8) | UInt64(b[at + $1]) }
     }
 }
+
+// MARK: - Wii U title folders
+
+/// A decrypted Wii U title folder: `code/`, `content/` and `meta/meta.xml`,
+/// the layout Cemu and most dumping tools use.
+struct WiiUTitle: Hashable {
+    let folder: URL
+    /// 16 lowercase hex digits, e.g. 0005000010101a00.
+    let titleID: String
+    let version: UInt32
+    let name: String?
+
+    /// Base game, update and DLC share the last eight digits.
+    var titleLow: String { String(titleID.suffix(8)) }
+    var kind: String {
+        switch titleID.prefix(8) {
+        case "0005000e": return "Update"
+        case "0005000c": return "DLC"
+        default: return "Game"
+        }
+    }
+
+    /// The folder name Cemu expects inside a .wua: titleId_vVersion.
+    var archiveName: String { "\(titleID)_v\(version)" }
+
+    static func isTitleFolder(_ url: URL) -> Bool {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        return fm.fileExists(atPath: url.appendingPathComponent("meta/meta.xml").path)
+            && fm.fileExists(atPath: url.appendingPathComponent("code").path, isDirectory: &isDir) && isDir.boolValue
+    }
+
+    static func read(_ folder: URL) -> WiiUTitle? {
+        guard isTitleFolder(folder),
+              let xml = try? String(contentsOf: folder.appendingPathComponent("meta/meta.xml"), encoding: .utf8),
+              let tid = tag("title_id", in: xml)?.lowercased(), tid.count == 16 else { return nil }
+        let version = UInt32(tag("title_version", in: xml) ?? "0") ?? 0
+        let name = tag("longname_en", in: xml)?
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "&#x0A;", with: " ")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .trimmingCharacters(in: .whitespaces)
+        return WiiUTitle(folder: folder, titleID: tid, version: version, name: (name?.isEmpty ?? true) ? nil : name)
+    }
+
+    private static func tag(_ name: String, in xml: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: "<\(name)[^>]*>([^<]*)</\(name)>", options: [.caseInsensitive]),
+              let m = regex.firstMatch(in: xml, range: NSRange(xml.startIndex..., in: xml)),
+              let r = Range(m.range(at: 1), in: xml) else { return nil }
+        return String(xml[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+

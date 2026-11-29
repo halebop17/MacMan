@@ -3,7 +3,7 @@ import Foundation
 /// A format MacMan can turn a game into from the Convert screen.
 enum TargetFormat: String, Codable, CaseIterable {
     // Compress
-    case chd, rvz, wbfs, cso, zso, nsz, xcz, wux, z3ds
+    case chd, rvz, wbfs, cso, zso, nsz, xcz, wux, z3ds, wua
     // Uncompressed / original formats (also used to unpack compressed files)
     case iso, binCue, gdi, nsp, xci, wud
     /// A Z3DS file unpacked back to its original .cci / .cia / .cxi / .3dsx.
@@ -43,6 +43,7 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .zso: return "for a real PS2 (OPL)"
         case .nsz, .xcz, .wux: return "compressed"
         case .z3ds: return "for Azahar"
+        case .wua: return "for Cemu"
         case .iso, .binCue, .gdi, .nsp, .xci, .wud, .original3DS: return "uncompressed"
         }
     }
@@ -78,6 +79,8 @@ enum TargetFormat: String, Codable, CaseIterable {
             return "Azahar's compressed 3DS format. Same game, less space, and it plays directly. Works only with decrypted games."
         case .original3DS:
             return "The original, uncompressed 3DS game file."
+        case .wua:
+            return "Cemu's Wii U archive: the game, its update and its DLC in one compressed file that Cemu plays directly."
         }
     }
 
@@ -91,6 +94,7 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .nsz, .xcz: return "Switch installers that read NSZ"
         case .wux: return "Cemu"
         case .z3ds: return "Azahar 2123 and newer"
+        case .wua: return "Cemu 2.0 and newer"
         default: return nil
         }
     }
@@ -129,6 +133,8 @@ enum FormatCatalog {
             return [.wux]
         case (.n3ds, .threeDS):
             return [.z3ds]
+        case (.wiiU, .wiiUFolder):
+            return [.wua]
 
         // Already compressed: keep by default, but unpacking is on offer.
         case (.dreamcast, .chd):
@@ -197,7 +203,7 @@ enum FormatCatalog {
         case .cso, .zso: return "maxcso"
         case .nsz, .xcz, .nsp, .xci: return "nsz"
         case .wux, .wud: return "jwudtool"
-        case .z3ds, .original3DS: return "builtin"
+        case .z3ds, .original3DS, .wua: return "builtin"
         case .iso:
             switch game.format {
             case .chd: return "chdman"
@@ -275,6 +281,7 @@ enum FormatCatalog {
         case .wux: return 0.45
         case .z3ds: return 0.65
         case .original3DS: return 1.5
+        case .wua: return 0.65
         case .iso:
             switch game.format {
             case .chd: return 1.4

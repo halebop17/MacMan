@@ -1,6 +1,6 @@
 # Third-party notices
 
-MacMan's own code is MIT-licensed (see `LICENSE`). MacMan compiles in the zstd library (below), and also ships the following separate programs, unmodified, in `MacMan.app/Contents/Resources/Binaries` (source tree: `MacMan/Resources/Binaries`). MacMan runs them as separate processes; each stays under its own license.
+MacMan's own code is MIT-licensed (see `LICENSE`). MacMan compiles in the zstd and ZArchive libraries (below), and also ships the following separate programs, unmodified, in `MacMan.app/Contents/Resources/Binaries` (source tree: `MacMan/Resources/Binaries`). MacMan runs them as separate processes; each stays under its own license.
 
 Other tools MacMan can use (chdman, dolphin-tool, xdelta3, nsz, JWUDTool, NKit, PkgTool and others) are not shipped with MacMan. Users install them separately, under those projects' own licenses.
 
@@ -87,4 +87,32 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+---
+
+## ZArchive
+
+- **Version included:** ZArchive commit: 965b66c8d67b6b7e30fd63b3b75aa91a99ff303b, compiled into MacMan from source (`MacMan/Vendor/zarchive`), used to write Cemu's Wii U archives (WUA)
+- **Copyright:** © 2022 Exzap
+- **License:** MIT No Attribution
+- **Source:** https://github.com/Exzap/ZArchive
+
+```
+MIT No Attribution
+
+Copyright 2022 Exzap
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```

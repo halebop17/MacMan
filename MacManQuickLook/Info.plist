@@ -27,6 +27,10 @@
 				<string>com.macman.wux</string>
 				<string>com.macman.wua</string>
 				<string>com.macman.gdi</string>
+				<string>com.macman.zcci</string>
+				<string>com.macman.zcia</string>
+				<string>com.macman.z3dsx</string>
+				<string>com.macman.zcxi</string>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

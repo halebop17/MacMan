@@ -451,6 +451,10 @@ final class ConvertEngine: ObservableObject {
             }.value
             return tempOutput
 
+        case .wua:
+            try await WUA.pack(game.wiiUTitles, output: tempOutput) { relay.report($0) }
+            return tempOutput
+
         case .original3DS:
             try await Task.detached(priority: .userInitiated) {
                 try Z3DS.decompress(input: input, output: tempOutput) { relay.report($0) }
@@ -509,6 +513,8 @@ final class ConvertEngine: ObservableObject {
             try await CHDManTool(executableURL: try executable("chdman")).verify(input: file, onOutput: onLine)
         case .binCue, .gdi, .nsp, .xci, .wud, .original3DS:
             guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
+        case .wua:
+            try await Task.detached(priority: .userInitiated) { try WUA.verify(file) }.value
         case .z3ds:
             // Unpack the whole file again and compare it with the original.
             let source = game.primaryURL
