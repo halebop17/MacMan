@@ -121,6 +121,8 @@ struct DetectedGame: Identifiable, Hashable {
     var sourceArchive: URL? = nil
     /// Wii U title folders that belong to this game (base, update, DLC).
     var wiiUTitles: [WiiUTitle] = []
+    /// For a zipped cartridge ROM: the extension of the ROM inside.
+    var innerExtension: String? = nil
 }
 
 // MARK: - Detector
@@ -238,10 +240,10 @@ enum GameDetector {
             format = .bin
             system = .unknown
         case "wbfs": format = .wbfs; system = .wii
-        case "ciso": format = .ciso; system = .nintendoDisc
+        case "ciso": format = .ciso; system = DiscProbe.nintendoSystem(file, kind: .ciso)
         case "gcz": format = .gcz; system = .nintendoDisc
-        case "wia": format = .wia; system = .nintendoDisc
-        case "rvz": format = .rvz; system = .nintendoDisc
+        case "wia": format = .wia; system = DiscProbe.nintendoSystem(file, kind: .wia)
+        case "rvz": format = .rvz; system = DiscProbe.nintendoSystem(file, kind: .wia)
         case "gcm": format = .iso; system = .gamecube
         case "chd":
             format = .chd
@@ -403,6 +405,41 @@ enum DiscProbe {
         static let iso = Layout(sectorSize: 2048, dataOffset: 0)
         static let mode1 = Layout(sectorSize: 2352, dataOffset: 16)
         static let mode2 = Layout(sectorSize: 2352, dataOffset: 24)
+    }
+
+    enum NintendoContainer { case wia, ciso }
+
+    /// GameCube or Wii from a compressed Dolphin image. WIA and RVZ store the
+    /// disc type (1 = GameCube, 2 = Wii) right after their 0x48-byte header;
+    /// CISO keeps the plain disc header at 0x8000.
+    static func nintendoSystem(_ url: URL, kind: NintendoContainer) -> GameSystem {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return .nintendoDisc }
+        defer { try? handle.close() }
+        switch kind {
+        case .wia:
+            guard let b = read(handle, offset: 0x48, count: 4), b.count == 4 else { return .nintendoDisc }
+            switch Int(b[3]) | Int(b[2]) << 8 {
+            case 1: return .gamecube
+            case 2: return .wii
+            default: return .nintendoDisc
+            }
+        case .ciso:
+            guard let h = read(handle, offset: 0x8000, count: 0x20), h.count == 0x20 else { return .nintendoDisc }
+            if h[0x18..<0x1C].elementsEqual([0x5D, 0x1C, 0x9E, 0xA3]) { return .wii }
+            if h[0x1C..<0x20].elementsEqual([0xC2, 0x33, 0x9F, 0x3D]) { return .gamecube }
+            return .nintendoDisc
+        }
+    }
+
+    /// The six-character game ID (e.g. RMGE01) from an ISO or WBFS, used by
+    /// USB Loader GX and Nintendont folder names.
+    static func nintendoGameID(_ url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let offset: UInt64 = url.pathExtension.lowercased() == "wbfs" ? 0x200 : 0
+        guard let b = read(handle, offset: offset, count: 6), b.count == 6,
+              b.allSatisfy({ (0x30...0x5A).contains($0) }) else { return nil }
+        return String(decoding: b, as: UTF8.self)
     }
 
     static func probeISO(_ url: URL) -> GameSystem {

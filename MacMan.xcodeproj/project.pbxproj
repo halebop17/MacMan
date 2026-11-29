@@ -85,6 +85,8 @@
 		ZARBF3 /* zarchive_bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ZARFR3 /* zarchive_bridge.cpp */; };
 		A112 /* WUA.swift in Sources */ = {isa = PBXBuildFile; fileRef = B112 /* WUA.swift */; };
 		A113 /* GameJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = B113 /* GameJob.swift */; };
+		A114 /* Organize.swift in Sources */ = {isa = PBXBuildFile; fileRef = B114 /* Organize.swift */; };
+		A115 /* OrganizeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B115 /* OrganizeEngine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -169,6 +171,8 @@
 		ZARFR3 /* zarchive_bridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = zarchive_bridge.cpp; sourceTree = "<group>"; };
 		B112 /* WUA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WUA.swift; sourceTree = "<group>"; };
 		B113 /* GameJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameJob.swift; sourceTree = "<group>"; };
+		B114 /* Organize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Organize.swift; sourceTree = "<group>"; };
+		B115 /* OrganizeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -209,6 +213,8 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B115 /* OrganizeEngine.swift */,
+				B114 /* Organize.swift */,
 				B113 /* GameJob.swift */,
 				B112 /* WUA.swift */,
 				B111 /* Z3DS.swift */,
@@ -434,6 +440,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A115 /* OrganizeEngine.swift in Sources */,
+				A114 /* Organize.swift in Sources */,
 				A113 /* GameJob.swift in Sources */,
 				A112 /* WUA.swift in Sources */,
 				ZARBF0 /* zarchivewriter.cpp in Sources */,

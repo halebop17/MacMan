@@ -6,6 +6,8 @@ import Foundation
 struct GameJob: @unchecked Sendable {
     let tools: [String: URL]
     let switchKeys: URL?
+    /// Split WBFS output into 4 GB parts (for FAT32 drives).
+    var splitForFAT32 = false
 
     @MainActor
     init(detector: ToolDetector) {
@@ -141,7 +143,7 @@ struct GameJob: @unchecked Sendable {
 
         case .wbfs:
             let wit = WitTool(executableURL: try executable("wit"))
-            try await wit.convert(input: input, output: tempOutput, format: .wbfs, onOutput: onLine)
+            try await wit.convert(input: input, output: tempOutput, format: .wbfs, split: splitForFAT32, onOutput: onLine)
             return tempOutput
 
         case .cso, .zso:
