@@ -15,7 +15,10 @@ struct ConvertView: View {
         Group {
             switch engine.phase {
             case .empty:
-                EmptyDropView(isTargeted: isTargeted, choose: chooseFiles)
+                EmptyDropView(isTargeted: isTargeted, safetyLine: trashOriginals
+                              ? "Originals go to the Trash only after each new file is verified."
+                              : "Your originals are always kept.",
+                              choose: chooseFiles)
             case .scanning(let message):
                 VStack(spacing: 12) {
                     ProgressView()
@@ -104,7 +107,10 @@ struct ConvertView: View {
                 Spacer()
             } else {
                 Label {
-                    Text(safetyLine)
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(originalsLine)  ·  \(placeLine)")
+                        Text(originalsLine)
+                    }
                 } icon: {
                     Image(systemName: "checkmark.shield").foregroundStyle(.green)
                 }
@@ -137,14 +143,14 @@ struct ConvertView: View {
         .background(.bar)
     }
 
-    private var safetyLine: String {
-        let originals = trashOriginals
-            ? "Originals kept until each file is verified."
-            : "Originals are always kept."
-        let place = outputFolder.isEmpty
+    private var originalsLine: String {
+        trashOriginals ? "Originals go to the Trash after each file is verified." : "Originals are kept."
+    }
+
+    private var placeLine: String {
+        outputFolder.isEmpty
             ? "Saved next to the originals."
             : "Saved to \(URL(fileURLWithPath: outputFolder).lastPathComponent)."
-        return "\(originals)  ·  \(place)"
     }
 
     // MARK: Running and done headers
@@ -243,6 +249,7 @@ struct ConvertView: View {
 
 private struct EmptyDropView: View {
     let isTargeted: Bool
+    let safetyLine: String
     let choose: () -> Void
 
     var body: some View {
@@ -281,7 +288,7 @@ private struct EmptyDropView: View {
             .frame(maxWidth: 620)
             .padding(32)
             Spacer(minLength: 24)
-            Label("Originals are kept until each new file is verified.", systemImage: "checkmark.shield")
+            Label(safetyLine, systemImage: "checkmark.shield")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 16)
@@ -305,8 +312,9 @@ private struct ConvertRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.game.name)
                     .font(.system(size: 13.5, weight: .medium))
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.middle)
+                    .help(item.game.name)
                 Text(meta).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -336,46 +344,59 @@ private struct ConvertRow: View {
 
     @ViewBuilder
     private var formatCell: some View {
+        let keeps = FormatCatalog.keepsByDefault(item.game)
         HStack(spacing: 8) {
             Text(item.game.format.label).foregroundStyle(.secondary)
-            if let target = item.target {
+            if !item.options.isEmpty {
                 Image(systemName: "arrow.right").font(.caption).foregroundStyle(.tertiary)
-                if item.options.count > 1 && item.status == .ready {
+                if item.status == .ready && (item.options.count > 1 || keeps) {
                     Menu {
-                        ForEach(item.options, id: \.self) { option in
-                            Button {
-                                engine.setTarget(option, for: item.id)
-                            } label: {
-                                if option == target {
-                                    Label("\(option.label) · \(option.purpose)", systemImage: "checkmark")
-                                } else {
-                                    Text("\(option.label) · \(option.purpose)")
-                                }
-                            }
+                        if keeps {
+                            menuButton(nil, title: "Keep as \(item.game.format.label) · already the best format")
+                            Divider()
                         }
-                        Divider()
-                        Text("MacMan remembers your pick for \(item.game.system.displayName) games.")
+                        ForEach(item.options, id: \.self) { option in
+                            menuButton(option, title: "\(option.label) · \(option.purpose)")
+                        }
+                        if !keeps {
+                            Divider()
+                            Text("MacMan remembers your pick for \(item.game.system.displayName) games.")
+                        }
                     } label: {
-                        Text(target.label).fontWeight(.semibold)
+                        Text(item.target?.label ?? "Keep").fontWeight(.semibold)
                     }
                     .menuStyle(.button)
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .fixedSize()
-                } else {
+                } else if let target = item.target {
                     Text(target.label).fontWeight(.semibold)
                 }
-                Button {
-                    showInfo.toggle()
-                } label: {
-                    Image(systemName: "questionmark.circle")
+                if let target = item.target {
+                    Button {
+                        showInfo.toggle()
+                    } label: {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("What's \(target.label)?")
+                    .popover(isPresented: $showInfo, arrowEdge: .bottom) {
+                        FormatInfo(target: target)
+                    }
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .help("What's \(target.label)?")
-                .popover(isPresented: $showInfo, arrowEdge: .bottom) {
-                    FormatInfo(target: target)
-                }
+            }
+        }
+    }
+
+    private func menuButton(_ option: TargetFormat?, title: String) -> some View {
+        Button {
+            engine.setTarget(option, for: item.id)
+        } label: {
+            if option == item.target {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
             }
         }
     }

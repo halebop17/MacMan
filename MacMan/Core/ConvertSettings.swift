@@ -42,9 +42,9 @@ struct ConvertSettings {
         static let conflict = "convert.conflict"
     }
 
-    /// Defaults for a fresh install: moving originals to the Trash (only after the
-    /// new file verifies) is the designed behaviour; the Trash keeps it reversible.
-    static let defaultTrashOriginals = true
+    /// Originals are kept unless the user turns this on in Options. When on, they
+    /// only go to the Trash after the new file has verified.
+    static let defaultTrashOriginals = false
 
     var compression: CompressionLevel
     /// nil means "next to the originals".

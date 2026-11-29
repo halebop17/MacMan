@@ -1,35 +1,44 @@
 import Foundation
 
-/// A format MacMan can convert a game into from the Convert screen.
+/// A format MacMan can turn a game into from the Convert screen.
 enum TargetFormat: String, Codable, CaseIterable {
-    case chd, rvz, wbfs, iso, cso, zso, nsz, xcz, wux
+    // Compress
+    case chd, rvz, wbfs, cso, zso, nsz, xcz, wux
+    // Uncompressed / original formats (also used to unpack compressed files)
+    case iso, binCue, gdi, nsp, xci, wud
 
-    var label: String { rawValue.uppercased() }
-    var fileExtension: String { rawValue }
-
-    /// The tool that writes this format (a `ManagedTool` id).
-    var toolID: String {
+    var label: String {
         switch self {
-        case .chd: return "chdman"
-        case .rvz, .iso: return "dolphin-tool"
-        case .wbfs: return "wit"
-        case .cso, .zso: return "maxcso"
-        case .nsz, .xcz: return "nsz"
-        case .wux: return "jwudtool"
+        case .binCue: return "BIN/CUE"
+        default: return rawValue.uppercased()
+        }
+    }
+
+    /// Extension of the main output file (a BIN/CUE set is saved as .cue + .bin).
+    var fileExtension: String {
+        switch self {
+        case .binCue: return "cue"
+        default: return rawValue
+        }
+    }
+
+    /// True for formats that are an uncompressed or original form of a game.
+    var isUncompressed: Bool {
+        switch self {
+        case .iso, .binCue, .gdi, .nsp, .xci, .wud: return true
+        default: return false
         }
     }
 
     /// Short "who is this for" shown in the format menu.
     var purpose: String {
         switch self {
-        case .chd: return "for emulators"
-        case .rvz: return "for emulators"
+        case .chd, .rvz: return "for emulators"
         case .wbfs: return "for a real Wii"
-        case .iso: return "uncompressed"
         case .cso: return "for a real PSP"
         case .zso: return "for a real PS2 (OPL)"
-        case .nsz, .xcz: return "compressed"
-        case .wux: return "compressed"
+        case .nsz, .xcz, .wux: return "compressed"
+        case .iso, .binCue, .gdi, .nsp, .xci, .wud: return "uncompressed"
         }
     }
 
@@ -43,15 +52,23 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .wbfs:
             return "The format USB Loader GX and other loaders on a real Wii read from a USB drive or SD card."
         case .iso:
-            return "A plain, uncompressed disc image. Works everywhere, but saves no space."
+            return "A plain, uncompressed disc image. Works with nearly every tool, but saves no space."
+        case .binCue:
+            return "The original CD layout: a .cue sheet plus the disc's data. Works with nearly every tool, but saves no space."
+        case .gdi:
+            return "The original Dreamcast disc layout: a .gdi file plus its tracks."
         case .cso:
             return "A compressed ISO that a PSP with custom firmware can play directly."
         case .zso:
             return "A compressed ISO that Open PS2 Loader (OPL) can play on a real PS2."
         case .nsz, .xcz:
             return "A losslessly compressed Switch dump. It can be turned back into the original file at any time."
+        case .nsp, .xci:
+            return "The original, uncompressed Switch dump."
         case .wux:
             return "A compressed Wii U disc image that Cemu can read."
+        case .wud:
+            return "The original, uncompressed Wii U disc image."
         }
     }
 
@@ -62,16 +79,16 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .wbfs: return "USB Loader GX, WiiFlow"
         case .cso: return "PSP custom firmware, PPSSPP"
         case .zso: return "Open PS2 Loader"
-        case .nsz, .xcz: return "Modded Switch (installers that read NSZ), Ryujinx-based emulators"
+        case .nsz, .xcz: return "Switch installers that read NSZ"
         case .wux: return "Cemu"
-        case .iso: return nil
+        default: return nil
         }
     }
 }
 
 enum FormatCatalog {
-    /// Formats a game can become, best-for-emulators first. Empty means there is
-    /// nothing useful to convert to (see `reasonNotConvertible`).
+    /// Every format a game can become. The first entry is the default, except for
+    /// files already in their best format (see `keepsByDefault`).
     static func options(for game: DetectedGame) -> [TargetFormat] {
         switch (game.system, game.format) {
         case (.ps1, .binCue), (.ps1, .iso),
@@ -92,7 +109,7 @@ enum FormatCatalog {
             return [.rvz, .wbfs]
         case (.wii, .wbfs):
             return [.rvz, .iso]
-        case (.nintendoDisc, .gcz), (.nintendoDisc, .wia), (.nintendoDisc, .ciso):
+        case (_, .gcz), (_, .wia), (_, .ciso):
             return [.rvz, .iso]
         case (.nintendoSwitch, .nsp):
             return [.nsz]
@@ -100,18 +117,61 @@ enum FormatCatalog {
             return [.xcz]
         case (.wiiU, .wud):
             return [.wux]
+
+        // Already compressed: keep by default, but unpacking is on offer.
+        case (.dreamcast, .chd):
+            return [.gdi]
+        case (.dvdGeneric, .chd):
+            return [.iso]
+        case (_, .chd):
+            return [.binCue]
+        case (_, .rvz):
+            return [.iso]
+        case (_, .cso), (_, .zso):
+            return [.iso]
+        case (_, .nsz):
+            return [.nsp]
+        case (_, .xcz):
+            return [.xci]
+        case (_, .wux):
+            return [.wud]
         default:
             return []
         }
     }
 
-    /// Why a game has no conversion, in one plain line.
+    /// Files already in their best format: the row defaults to "Keep", and the
+    /// menu still offers the other formats.
+    static func keepsByDefault(_ game: DetectedGame) -> Bool {
+        switch game.format {
+        case .chd, .rvz, .cso, .zso, .nsz, .xcz, .wux: return true
+        default: return false
+        }
+    }
+
+    /// The tool that does the job. Unpacking uses the tool that understands the source.
+    static func toolID(_ target: TargetFormat, from game: DetectedGame) -> String {
+        switch target {
+        case .chd, .binCue, .gdi: return "chdman"
+        case .rvz: return "dolphin-tool"
+        case .wbfs: return "wit"
+        case .cso, .zso: return "maxcso"
+        case .nsz, .xcz, .nsp, .xci: return "nsz"
+        case .wux, .wud: return "jwudtool"
+        case .iso:
+            switch game.format {
+            case .chd: return "chdman"
+            case .cso, .zso: return "maxcso"
+            default: return "dolphin-tool"
+            }
+        }
+    }
+
+    /// Why a game has no conversion at all, in one plain line.
     static func reasonNotConvertible(_ game: DetectedGame) -> String {
         switch game.format {
-        case .chd, .rvz, .cso, .zso, .nsz, .xcz, .wua:
+        case .wua:
             return "Already in the best format"
-        case .wux:
-            return "Already compressed. WUA support comes in a later update"
         case .cartridge:
             return "Cartridge games are already small. Nothing to do"
         case .threeDS:
@@ -122,6 +182,8 @@ enum FormatCatalog {
             return "Use Advanced tools › ECM to unpack this first"
         case .img:
             return "Use Advanced tools › CHD for .img files"
+        case .chd:
+            return "Couldn't read this CHD's header"
         default:
             if game.system == .xbox { return "Xbox games are supported in a later update" }
             return "MacMan can't convert this yet"
@@ -132,9 +194,10 @@ enum FormatCatalog {
 
     private static func prefKey(_ system: GameSystem) -> String { "targetPick.\(system.rawValue)" }
 
-    /// The target to use: the user's last pick for this system if it's on offer,
-    /// otherwise the default.
+    /// The target to start with: nil ("keep") for files already in their best
+    /// format; otherwise the user's last pick for this system, else the default.
     static func preferredTarget(for game: DetectedGame) -> TargetFormat? {
+        if keepsByDefault(game) { return nil }
         let options = options(for: game)
         if let raw = UserDefaults.standard.string(forKey: prefKey(game.system)),
            let saved = TargetFormat(rawValue: raw), options.contains(saved) {
@@ -143,8 +206,11 @@ enum FormatCatalog {
         return options.first
     }
 
-    static func remember(_ target: TargetFormat, for system: GameSystem) {
-        UserDefaults.standard.set(target.rawValue, forKey: prefKey(system))
+    /// Picks are remembered for compressing only. Unpacking is always a deliberate
+    /// choice, so it is never applied to the next drop automatically.
+    static func remember(_ target: TargetFormat, for game: DetectedGame) {
+        guard !keepsByDefault(game) else { return }
+        UserDefaults.standard.set(target.rawValue, forKey: prefKey(game.system))
     }
 
     // MARK: Estimates
@@ -165,17 +231,25 @@ enum FormatCatalog {
             default: return game.system == .gamecube ? 0.6 : 0.5
             }
         case .wbfs: return 0.55
-        case .iso:
-            return game.format == .wbfs ? 1.6 : 2.0
         case .cso: return 0.8
         case .zso: return 0.85
         case .nsz, .xcz: return 0.75
         case .wux: return 0.45
+        case .iso:
+            switch game.format {
+            case .chd: return 1.4
+            case .cso, .zso: return 1.25
+            case .wbfs: return 1.6
+            default: return 2.0
+            }
+        case .binCue, .gdi: return 1.8
+        case .nsp, .xci: return 1.35
+        case .wud: return 2.2
         }
     }
 
     static func savingPhrase(ratio: Double) -> String {
-        if ratio >= 1.05 { return "larger, but uncompressed" }
+        if ratio >= 1.05 { return "larger, uncompressed" }
         if ratio >= 0.95 { return "about the same size" }
         if ratio <= 0.55 && ratio >= 0.45 { return "about half the size" }
         let saved = Int(((1 - ratio) * 10).rounded()) * 10

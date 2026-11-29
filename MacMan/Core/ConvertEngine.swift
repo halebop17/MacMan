@@ -143,14 +143,19 @@ final class ConvertEngine: ObservableObject {
         ArchiveExtractor.removeAllStaging()
     }
 
-    /// Changes one row's format and remembers the pick for that system.
-    func setTarget(_ target: TargetFormat, for id: UUID) {
+    /// Changes one row's format. nil means "keep as it is".
+    ///
+    /// A compression pick is remembered for that system and applied to the other
+    /// rows of the same system. Unpacking is a deliberate one-off and only
+    /// changes this row.
+    func setTarget(_ target: TargetFormat?, for id: UUID) {
         guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
-        let system = items[idx].game.system
-        FormatCatalog.remember(target, for: system)
-        // Apply to every other ready row of the same system too.
-        for i in items.indices where items[i].game.system == system && items[i].options.contains(target)
-            && items[i].status == .ready {
+        let game = items[idx].game
+        items[idx].target = target
+        guard let target, !FormatCatalog.keepsByDefault(game) else { return }
+        FormatCatalog.remember(target, for: game)
+        for i in items.indices where items[i].game.system == game.system && items[i].options.contains(target)
+            && items[i].status == .ready && !FormatCatalog.keepsByDefault(items[i].game) {
             items[i].target = target
         }
     }
@@ -161,14 +166,22 @@ final class ConvertEngine: ObservableObject {
 
     func blocker(for item: ConvertItem) -> Blocker? {
         guard let target = item.target else {
+            if FormatCatalog.keepsByDefault(item.game) && !item.options.isEmpty {
+                return .notConvertible("Already in the best format")
+            }
             return .notConvertible(FormatCatalog.reasonNotConvertible(item.game))
         }
-        if target == .nsz || target == .xcz {
+        switch target {
+        case .nsz, .xcz, .nsp, .xci:
             if !NszTool.isAppleSilicon { return .needsAppleSilicon }
             if Self.switchKeysURL() == nil { return .needsKeys }
+        case .wux, .wud:
+            if WiiUTool.findJava() == nil { return .needsJava }
+        default:
+            break
         }
-        if target == .wux, WiiUTool.findJava() == nil { return .needsJava }
-        if let tool = detector.tool(id: target.toolID), !tool.isAvailable { return .missingTool(tool) }
+        let toolID = FormatCatalog.toolID(target, from: item.game)
+        if let tool = detector.tool(id: toolID), !tool.isAvailable { return .missingTool(tool) }
         return nil
     }
 
@@ -274,7 +287,7 @@ final class ConvertEngine: ObservableObject {
                 break
             case .overwriteIfBroken:
                 setStatus(id, .working("Checking the file that's already there"))
-                if (try? await verify(output, target: target, log: log)) != nil {
+                if (try? await verify(output, target: target, game: game, log: log)) != nil {
                     setStatus(id, .skipped("Already converted, and it checks out"))
                     return
                 }
@@ -302,9 +315,9 @@ final class ConvertEngine: ObservableObject {
         defer { TempRegistry.remove(tempDir) }
 
         let relay = ProgressRelay { [weak self] value in self?.progress[id] = value }
-        setStatus(id, .working("Converting"))
         progress[id] = nil
 
+        setStatus(id, .working(target.isUncompressed && FormatCatalog.keepsByDefault(game) ? "Unpacking" : "Converting"))
         let produced: URL
         do {
             produced = try await convert(game, to: target, tempOutput: tempDir.appendingPathComponent(output.lastPathComponent),
@@ -319,19 +332,27 @@ final class ConvertEngine: ObservableObject {
         setStatus(id, .verifying)
         progress[id] = nil
         do {
-            try await verify(produced, target: target, log: log)
+            try await verify(produced, target: target, game: game, log: log)
         } catch {
             if Task.isCancelled { setStatus(id, .cancelled) } else { setStatus(id, .failed(ConvertError.notVerified.localizedDescription)) }
             return
         }
         if Task.isCancelled { setStatus(id, .cancelled); return }
 
-        // 5. Move into place.
+        // 5. Move into place: the main file plus any companions (a .cue's .bin,
+        //    a .gdi's tracks), all written with the final name into the temp folder.
+        var outputBytes: Int64 = 0
         do {
-            if fm.fileExists(atPath: output.path) {
-                _ = try fm.replaceItemAt(output, withItemAt: produced)
-            } else {
-                try fm.moveItem(at: produced, to: output)
+            let producedFiles = try fm.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+            for file in producedFiles {
+                let destination = file.standardizedFileURL == produced.standardizedFileURL
+                    ? output : destDir.appendingPathComponent(file.lastPathComponent)
+                outputBytes += GameDetector.fileSize(file)
+                if fm.fileExists(atPath: destination.path) {
+                    _ = try fm.replaceItemAt(destination, withItemAt: file)
+                } else {
+                    try fm.moveItem(at: file, to: destination)
+                }
             }
         } catch {
             setStatus(id, .failed("Couldn't save \(output.lastPathComponent): \(error.localizedDescription)"))
@@ -349,7 +370,7 @@ final class ConvertEngine: ObservableObject {
 
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         items[i].outputURL = output
-        items[i].outputBytes = GameDetector.fileSize(output)
+        items[i].outputBytes = outputBytes
         items[i].originalsTrashed = trashed
         items[i].status = .verified
         progress[id] = nil
@@ -384,10 +405,46 @@ final class ConvertEngine: ObservableObject {
             try await chd.run(operation: op, onOutput: onLine)
             return tempOutput
 
+        case .binCue:
+            let chd = CHDManTool(executableURL: try executable("chdman"))
+            try await chd.run(operation: .extractToCue(chd: input, cueOutput: tempOutput,
+                                                       binOutput: tempOutput.deletingPathExtension().appendingPathExtension("bin")),
+                              onOutput: onLine)
+            return tempOutput
+
+        case .gdi:
+            let chd = CHDManTool(executableURL: try executable("chdman"))
+            try await chd.run(operation: .extractToGDI(chd: input, gdiOutput: tempOutput), onOutput: onLine)
+            return tempOutput
+
+        case .iso where game.format == .chd:
+            let chd = CHDManTool(executableURL: try executable("chdman"))
+            try await chd.run(operation: .extractToISO(chd: input, output: tempOutput), onOutput: onLine)
+            return tempOutput
+
+        case .iso where game.format == .cso || game.format == .zso:
+            let maxcso = MaxCSOTool(executableURL: try executable("maxcso"))
+            try await maxcso.decompress(input: input, output: tempOutput, onOutput: onLine)
+            return tempOutput
+
         case .rvz, .iso:
             let dolphin = DolphinTool(executableURL: try executable("dolphin-tool"))
             try await dolphin.convert(input: input, output: tempOutput, format: target == .rvz ? .rvz : .iso,
                                       compression: .zstd, compressionLevel: smallest ? 19 : 5, onOutput: onLine)
+            return tempOutput
+
+        case .nsp, .xci:
+            let nsz = NszTool(executableURL: try executable("nsz"), keysURL: Self.switchKeysURL())
+            return try await nsz.decompress(input: input, outputDir: tempDir,
+                                            onLog: { log.append($0) },
+                                            onProgress: { p, _ in if let p { relay.report(p) } })
+
+        case .wud:
+            guard let java = WiiUTool.findJava(), let jar = WiiUTool.jarURL() else {
+                throw ToolRunnerError.toolNotFound("JWUDTool")
+            }
+            try await WiiUTool(javaURL: java, jarURL: jar).run(operation: .decompress(input: input, output: tempOutput),
+                                                              onOutput: onLine)
             return tempOutput
 
         case .wbfs:
@@ -419,11 +476,21 @@ final class ConvertEngine: ObservableObject {
     }
 
     /// Checks a finished file with the tool that understands it. Throws if it's damaged.
-    private func verify(_ file: URL, target: TargetFormat, log: LogBuffer) async throws {
+    ///
+    /// Compressed output is read back in full. Unpacked output can't be checked
+    /// against anything inside itself; the unpacking tool already checked the
+    /// compressed data as it read it, so the file only has to be there.
+    private func verify(_ file: URL, target: TargetFormat, game: DetectedGame, log: LogBuffer) async throws {
         let onLine: @Sendable (String) -> Void = { log.append($0) }
+        if target.isUncompressed && game.format != .iso {
+            guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
+            return
+        }
         switch target {
         case .chd:
             try await CHDManTool(executableURL: try executable("chdman")).verify(input: file, onOutput: onLine)
+        case .binCue, .gdi, .nsp, .xci, .wud:
+            guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
         case .rvz, .iso:
             try await DolphinTool(executableURL: try executable("dolphin-tool")).verify(input: file, onOutput: onLine)
         case .wbfs:

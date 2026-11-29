@@ -9,6 +9,8 @@ enum GameSystem: String, Codable, CaseIterable {
     /// A CD-based game MacMan can't pin to one system (PC Engine CD, 3DO, …).
     /// It still converts to CHD; only the badge is generic.
     case cdGeneric
+    /// A DVD-based disc image (from a CHD) whose system isn't known.
+    case dvdGeneric
     case gamecube, wii
     /// A compressed GameCube or Wii image whose header MacMan can't read directly.
     case nintendoDisc
@@ -29,6 +31,7 @@ enum GameSystem: String, Codable, CaseIterable {
         case .segaCD: return "Sega CD"
         case .dreamcast: return "DC"
         case .cdGeneric: return "CD"
+        case .dvdGeneric: return "DVD"
         case .gamecube: return "GC"
         case .wii: return "Wii"
         case .nintendoDisc: return "GC/Wii"
@@ -50,6 +53,7 @@ enum GameSystem: String, Codable, CaseIterable {
         case .segaCD: return "Sega CD"
         case .dreamcast: return "Dreamcast"
         case .cdGeneric: return "CD game"
+        case .dvdGeneric: return "DVD game"
         case .gamecube: return "GameCube"
         case .wii: return "Wii"
         case .nintendoDisc: return "GameCube or Wii"
@@ -216,7 +220,14 @@ enum GameDetector {
         case "wia": format = .wia; system = .nintendoDisc
         case "rvz": format = .rvz; system = .nintendoDisc
         case "gcm": format = .iso; system = .gamecube
-        case "chd": format = .chd; system = .cdGeneric
+        case "chd":
+            format = .chd
+            switch CHDHeader.media(of: file) {
+            case .cd: system = .cdGeneric
+            case .gdrom: system = .dreamcast
+            case .dvd: system = .dvdGeneric
+            case nil: system = .unknown
+            }
         case "cso": format = .cso; system = .psp
         case "zso": format = .zso; system = .psp
         case "ecm": format = .ecm; system = .cdGeneric
@@ -441,5 +452,45 @@ enum DiscProbe {
     private static func le32(_ bytes: [UInt8], _ at: Int) -> UInt32 {
         guard at + 4 <= bytes.count else { return 0 }
         return UInt32(bytes[at]) | UInt32(bytes[at + 1]) << 8 | UInt32(bytes[at + 2]) << 16 | UInt32(bytes[at + 3]) << 24
+    }
+}
+
+// MARK: - CHD header
+
+/// Reads a CHD's header and first metadata entry to tell what kind of disc it holds.
+enum CHDHeader {
+    enum Media { case cd, gdrom, dvd }
+
+    static func media(of url: URL) -> Media? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 124).map(Array.init), header.count >= 60,
+              header[0..<8].elementsEqual(Array("MComprHD".utf8)) else { return nil }
+
+        let version = be32(header, 12)
+        // The metadata offset sits at byte 48 in v5 headers and at 36 in v3/v4.
+        let metaOffset: UInt64
+        switch version {
+        case 5: metaOffset = be64(header, 48)
+        case 3, 4: metaOffset = be64(header, 36)
+        default: return nil
+        }
+        guard metaOffset > 0, (try? handle.seek(toOffset: metaOffset)) != nil,
+              let entry = try? handle.read(upToCount: 4).map(Array.init), entry.count == 4 else { return nil }
+
+        switch String(decoding: entry, as: UTF8.self) {
+        case "CHCD", "CHTR", "CHT2": return .cd
+        case "CHGT", "CHGD": return .gdrom
+        case "DVD ": return .dvd
+        default: return nil
+        }
+    }
+
+    private static func be32(_ b: [UInt8], _ at: Int) -> UInt32 {
+        (0..<4).reduce(UInt32(0)) { ($0 << 8) | UInt32(b[at + $1]) }
+    }
+
+    private static func be64(_ b: [UInt8], _ at: Int) -> UInt64 {
+        (0..<8).reduce(UInt64(0)) { ($0 << 8) | UInt64(b[at + $1]) }
     }
 }

@@ -6,6 +6,8 @@ enum CHDManOperation {
     /// DVD-based media (PS2, PSP, GameCube, Wii) from an ISO. `createcd` rejects these.
     case createDVD(input: URL, output: URL)
     case extractToCue(chd: URL, cueOutput: URL, binOutput: URL)
+    /// Extract a Dreamcast (GD-ROM) CHD to a .gdi plus its track files.
+    case extractToGDI(chd: URL, gdiOutput: URL)
     /// Extract a DVD-based CHD back to a raw ISO via `extractdvd`.
     case extractToISO(chd: URL, output: URL)
 }
@@ -58,6 +60,8 @@ struct CHDManTool {
             return ["createdvd", "-f", "-hs", "2048"] + codecArgs + ["-i", input.path, "-o", output.path]
         case .extractToCue(let chd, let cueOutput, let binOutput):
             return ["extractcd", "-f", "-i", chd.path, "-o", cueOutput.path, "-ob", binOutput.path]
+        case .extractToGDI(let chd, let gdiOutput):
+            return ["extractcd", "-f", "-i", chd.path, "-o", gdiOutput.path]
         case .extractToISO(let chd, let output):
             return ["extractdvd", "-f", "-i", chd.path, "-o", output.path]
         }
