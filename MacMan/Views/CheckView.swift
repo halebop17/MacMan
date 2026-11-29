@@ -202,6 +202,11 @@ struct CheckView: View {
                         } else {
                             Text("\(perfect) of \(model.results.count) \(model.results.count == 1 ? "game is" : "games are") perfect")
                                 .font(.title).bold()
+                            if let summary = model.fixSummary {
+                                Label(summary, systemImage: "checkmark.circle")
+                                    .foregroundStyle(.green)
+                                    .padding(.bottom, 2)
+                            }
                             Text(needsLook.isEmpty ? "Everything matches your DATs." :
                                  renamable > 0 ? "\(needsLook.count) need a look. \(renamable) can be fixed in one click." :
                                  "\(needsLook.count) need a look.")

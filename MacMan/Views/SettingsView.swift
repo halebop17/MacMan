@@ -12,7 +12,7 @@ struct SettingsView: View {
             AutomationSettingsView()
                 .tabItem { Label("Automation", systemImage: "gearshape.2") }
         }
-        .frame(width: 640, height: 500)
+        .frame(width: 660, height: 620)
     }
 }
 
@@ -269,6 +269,8 @@ struct LibrarySettingsView: View {
                 }
             }
 
+            ESDESyncSettings()
+
             HStack(spacing: 16) {
                 Link("Get Redump DATs", destination: URL(string: "http://redump.org/downloads/")!)
                 Link("Get No-Intro DATs", destination: URL(string: "https://datomatic.no-intro.org/index.php?page=download&s=64&op=daily")!)
@@ -447,5 +449,47 @@ struct DATListView: View {
         parts.append("\(dat.games.formatted()) games")
         parts.append(dat.url.lastPathComponent)
         return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - ES-DE sync
+
+/// Where ES-DE keeps artwork and game lists, so renames keep them in step.
+struct ESDESyncSettings: View {
+    @AppStorage(FrontendSync.Key.enabled) private var enabled = true
+    @AppStorage(FrontendSync.Key.mediaFolder) private var mediaPath = ""
+    @AppStorage(FrontendSync.Key.gamelistFolder) private var gamelistPath = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("When renaming games, also update playlists and ES-DE artwork", isOn: $enabled)
+            if enabled {
+                folderRow("Artwork (downloaded_media)", path: $mediaPath, found: FrontendSync.mediaFolder)
+                folderRow("Game lists (gamelists)", path: $gamelistPath, found: FrontendSync.gamelistFolder)
+            }
+        }
+        .padding(14)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func folderRow(_ title: String, path: Binding<String>, found: URL?) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.callout)
+                Text(found?.path ?? "Not found. Choose the folder if you use ES-DE.")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer()
+            Button("Choose…") {
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = false
+                panel.canChooseDirectories = true
+                panel.prompt = "Use Folder"
+                if panel.runModal() == .OK, let url = panel.url { path.wrappedValue = url.path }
+            }
+            if !path.wrappedValue.isEmpty {
+                Button("Reset") { path.wrappedValue = "" }
+            }
+        }
     }
 }

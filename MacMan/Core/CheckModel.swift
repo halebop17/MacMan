@@ -20,6 +20,8 @@ final class CheckModel: ObservableObject {
     @Published private(set) var checked = 0
     @Published private(set) var total = 0
     @Published var message: String?
+    /// What else "Fix names" updated (playlists, ES-DE artwork, game lists).
+    @Published var fixSummary: String?
 
     let detector: ToolDetector
     private var task: Task<Void, Never>?
@@ -127,6 +129,7 @@ final class CheckModel: ObservableObject {
 
     func clear() {
         guard !isChecking else { return }
+        fixSummary = nil
         results = []
         missing = []
     }
@@ -137,11 +140,13 @@ final class CheckModel: ObservableObject {
 
     func fixNames(_ only: LibraryResult? = nil) {
         var failures: [String] = []
+        var done: [(from: URL, to: URL)] = []
         let targets = only.map { [$0] } ?? renamable
         for target in targets {
             guard let i = results.firstIndex(where: { $0.id == target.id }) else { continue }
             do {
                 _ = try LibraryChecker.applyRenames(results[i])
+                done += results[i].renames.map { ($0.from, $0.to) }
                 results[i].kind = .verified
                 results[i].detail = "Renamed to \(results[i].matchedGame ?? "its official name")"
                 results[i].renames = []
@@ -152,6 +157,11 @@ final class CheckModel: ObservableObject {
         if !failures.isEmpty {
             message = "Some files weren't renamed because the name is already taken:\n" + failures.joined(separator: "\n")
         }
+        let synced = FrontendSync.apply(done)
+        let gameCount = targets.count - failures.count
+        fixSummary = gameCount > 0
+            ? "Renamed \(gameCount) \(gameCount == 1 ? "game" : "games"). " + (synced.text ?? "")
+            : nil
     }
 
     func exportFixdat(_ m: LibraryChecker.Missing) {

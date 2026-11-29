@@ -91,6 +91,7 @@
 		A117 /* OrganizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B117 /* OrganizeView.swift */; };
 		A118 /* Automation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B118 /* Automation.swift */; };
 		A119 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B119 /* Intents.swift */; };
+		A120 /* FrontendSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B120 /* FrontendSync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -181,6 +182,7 @@
 		B117 /* OrganizeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeView.swift; sourceTree = "<group>"; };
 		B118 /* Automation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation.swift; sourceTree = "<group>"; };
 		B119 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+		B120 /* FrontendSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontendSync.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -221,6 +223,7 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B120 /* FrontendSync.swift */,
 				B119 /* Intents.swift */,
 				B118 /* Automation.swift */,
 				B116 /* Presets.swift */,
@@ -452,6 +455,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A120 /* FrontendSync.swift in Sources */,
 				A119 /* Intents.swift in Sources */,
 				A118 /* Automation.swift in Sources */,
 				A117 /* OrganizeView.swift in Sources */,
