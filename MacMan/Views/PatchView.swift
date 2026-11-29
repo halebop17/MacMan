@@ -16,32 +16,25 @@ struct PatchView: View {
         detector.tool(id: "xdelta3").flatMap { $0.executableURL.map { XDeltaTool(executableURL: $0) } }
     }
 
-    private var flipsTool: FlipsTool? {
-        detector.tool(id: "flips").flatMap { $0.executableURL.map { FlipsTool(executableURL: $0) } }
-    }
-
     private var detectedFormat: PatchFormat? {
-        guard let ext = patchURL?.pathExtension.lowercased() else { return nil }
-        return PatchFormat.allCases.first { $0.fileExtensions.contains(ext) }
+        patchURL.flatMap { PatchFormat.detect($0) }
     }
 
     private var requiredTool: ManagedTool? {
-        guard let fmt = detectedFormat else { return nil }
-        return detector.tool(id: fmt.requiredToolID)
+        guard let id = detectedFormat?.requiredToolID else { return nil }
+        return detector.tool(id: id)
     }
 
+    /// IPS, BPS, UPS, PPF and APS are applied by MacMan itself; XDelta needs xdelta3.
     private var canApply: Bool {
         guard let fmt = detectedFormat else { return false }
-        switch fmt {
-        case .xdelta: return xdeltaTool != nil
-        case .ips, .bps: return flipsTool != nil
-        }
+        return fmt == .xdelta ? xdeltaTool != nil : true
     }
 
     var body: some View {
         page
             .navigationTitle("Patch")
-            .navigationSubtitle("Apply IPS, BPS or XDelta patches")
+            .navigationSubtitle("Apply IPS, BPS, UPS, PPF, APS or XDelta patches")
     }
 
     private var page: some View {
@@ -52,8 +45,8 @@ struct PatchView: View {
                         MissingToolBanner(tool: required, onInstall: { detector.install(toolID: required.id) })
                     }
 
-                    filePicker(label: "ROM File", url: $romURL, extensions: ["bin", "iso", "sfc", "smc", "gba", "nds", "z64", "n64"])
-                    filePicker(label: "Patch File", url: $patchURL, extensions: ["xdelta", "xdelta3", "patch", "ips", "bps"])
+                    filePicker(label: "ROM File", url: $romURL, extensions: [])
+                    filePicker(label: "Patch File", url: $patchURL, extensions: PatchFormat.allExtensions)
 
                     if let fmt = detectedFormat {
                         HStack {
@@ -134,15 +127,15 @@ struct PatchView: View {
         currentTask = Task {
             let log = logBuffer
             do {
-                let (xdelta, flips) = (xdeltaTool, flipsTool)
+                let xdelta = xdeltaTool
                 let outcome = try await SafeOutput.write(to: out, inputBytes: GameDetector.fileSize(rom)) { temp in
-                    switch fmt {
-                    case .xdelta:
+                    if fmt == .xdelta {
                         guard let tool = xdelta else { return }
                         try await tool.apply(patch: patch, source: rom, output: temp) { log.append($0) }
-                    case .ips, .bps:
-                        guard let tool = flips else { return }
-                        try await tool.apply(patch: patch, source: rom, output: temp) { log.append($0) }
+                    } else {
+                        try await Task.detached(priority: .userInitiated) {
+                            try SwiftPatcher.apply(format: fmt, patch: patch, source: rom, output: temp)
+                        }.value
                     }
                 }
                 logBuffer.append(SafeOutput.logLine(outcome))

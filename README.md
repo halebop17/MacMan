@@ -60,7 +60,7 @@ MacMan shows how many files are verified, have the wrong name, or aren't in the 
 
 ### Advanced tools
 
-Open **Advanced tools** in the sidebar for the individual converters and all their options: disc type and hunk size for CHD, RVZ compression levels, FAT32 splitting for WBFS, NKit, ECM, Wii U extract and decrypt, PS4 PKG building, Switch NSZ options and ROM patching (IPS, BPS, XDelta).
+Open **Advanced tools** in the sidebar for the individual converters and all their options: disc type and hunk size for CHD, RVZ compression levels, FAT32 splitting for WBFS, NKit, ECM, Wii U extract and decrypt, PS4 PKG building, Switch NSZ options and ROM patching (IPS, IPS32, BPS, UPS, PPF, APS and XDelta; all but XDelta are built in).
 
 ## Troubleshooting
 

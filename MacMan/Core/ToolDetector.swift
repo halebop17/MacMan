@@ -497,16 +497,6 @@ final class ToolDetector: ObservableObject {
                 installMethod: .bundled
             ),
             ManagedTool(
-                id: "flips",
-                displayName: "Flips",
-                description: "Apply IPS and BPS ROM patches (Floating IPS)",
-                installMethod: .buildFromSource(
-                    deps: [],
-                    repo: "https://github.com/Alcaro/Flips",
-                    binaryName: "flips"
-                )
-            ),
-            ManagedTool(
                 id: "wit",
                 displayName: "wit (Wiimms ISO Tools)",
                 description: "Convert and split GameCube/Wii ISO ↔ WBFS ↔ CISO ↔ WDF",
