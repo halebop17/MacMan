@@ -1,0 +1,215 @@
+import SwiftUI
+
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            SystemsSettingsView()
+                .tabItem { Label("Systems", systemImage: "gamecontroller") }
+            KeysSettingsView()
+                .tabItem { Label("Keys", systemImage: "key") }
+        }
+        .frame(width: 640, height: 500)
+    }
+}
+
+// MARK: - Systems
+
+/// Tool status per system ("Wii U: needs Java") instead of per binary.
+struct SystemsSettingsView: View {
+    @EnvironmentObject private var detector: ToolDetector
+    @AppStorage("nszKeysPath") private var keysPath = ""
+    @State private var showTools = false
+
+    private struct Row: Identifiable {
+        let id: String
+        let name: String
+        let status: Status
+    }
+
+    private enum Status {
+        case ready
+        case installing
+        case needsTool(ManagedTool)
+        case needsJava
+        case needsKeys
+        case needsAppleSilicon
+    }
+
+    private var rows: [Row] {
+        [
+            Row(id: "cd", name: "PlayStation · Saturn · Sega CD · Dreamcast", status: toolStatus("chdman")),
+            Row(id: "dvd", name: "PlayStation 2 · PSP", status: toolStatus("chdman")),
+            Row(id: "nintendo", name: "GameCube · Wii", status: toolStatus("dolphin-tool")),
+            Row(id: "wiiu", name: "Wii U", status: WiiUTool.findJava() == nil ? .needsJava : toolStatus("jwudtool")),
+            Row(id: "switch", name: "Switch", status: switchStatus),
+            Row(id: "carts", name: "Cartridge systems (Check only)", status: .ready),
+        ]
+    }
+
+    private func toolStatus(_ id: String) -> Status {
+        guard let tool = detector.tool(id: id) else { return .ready }
+        switch tool.status {
+        case .found: return .ready
+        case .installing: return .installing
+        default: return .needsTool(tool)
+        }
+    }
+
+    private var switchStatus: Status {
+        if !NszTool.isAppleSilicon { return .needsAppleSilicon }
+        if case .needsTool(let t) = toolStatus("nsz") { return .needsTool(t) }
+        if ConvertEngine.switchKeysURL() == nil { return .needsKeys }
+        return .ready
+    }
+
+    var body: some View {
+        let ready = rows.filter { if case .ready = $0.status { return true } else { return false } }.count
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Systems").font(.title2).bold()
+                    Text("What MacMan can handle right now. Missing pieces install with one click.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text("\(ready) of \(rows.count) ready").font(.callout).foregroundStyle(ready == rows.count ? .green : .secondary)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(rows) { row in
+                    HStack {
+                        Text(row.name).fontWeight(.medium)
+                        Spacer()
+                        statusLabel(row.status).frame(width: 190, alignment: .leading)
+                        actionButton(row.status).frame(width: 110, alignment: .trailing)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    if row.id != rows.last?.id { Divider() }
+                }
+            }
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+            Spacer()
+            HStack {
+                Label("MacMan never includes or downloads keys.", systemImage: "lock")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Show individual tools…") { showTools = true }
+            }
+        }
+        .padding(24)
+        .sheet(isPresented: $showTools) {
+            VStack(spacing: 0) {
+                ToolStatusView(detector: detector)
+                Divider()
+                HStack {
+                    Spacer()
+                    Button("Done") { showTools = false }.keyboardShortcut(.defaultAction)
+                }
+                .padding(12)
+            }
+            .frame(width: 720, height: 560)
+        }
+        .onAppear { detector.refresh() }
+    }
+
+    @ViewBuilder
+    private func statusLabel(_ status: Status) -> some View {
+        switch status {
+        case .ready: dot("Ready", .green)
+        case .installing: HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Installing…").font(.callout) }
+        case .needsTool(let t): dot("Needs \(t.id == "dolphin-tool" ? "Dolphin" : t.displayName)", .orange)
+        case .needsJava: dot("Needs Java", .orange)
+        case .needsKeys: dot("Needs your prod.keys", .orange)
+        case .needsAppleSilicon: dot("Needs an Apple Silicon Mac", .secondary)
+        }
+    }
+
+    private func dot(_ text: String, _ color: Color) -> some View {
+        HStack(spacing: 7) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).font(.callout).foregroundStyle(color == .green ? .primary : .secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func actionButton(_ status: Status) -> some View {
+        switch status {
+        case .needsTool(let tool):
+            if case .downloadApp(let url, _) = tool.installMethod {
+                Button("Get…") { if let u = URL(string: url) { NSWorkspace.shared.open(u) } }
+            } else {
+                Button("Install") { detector.install(toolID: tool.id) }
+            }
+        case .needsJava:
+            Button("Get Java") { NSWorkspace.shared.open(URL(string: "https://adoptium.net/")!) }
+        case .needsKeys:
+            Button("Choose…") { KeysSettingsView.chooseSwitchKeys { keysPath = $0.path } }
+        default:
+            EmptyView()
+        }
+    }
+}
+
+// MARK: - Keys
+
+struct KeysSettingsView: View {
+    @AppStorage("nszKeysPath") private var keysPath = ""
+
+    var body: some View {
+        let found = ConvertEngine.switchKeysURL()
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Keys").font(.title2).bold()
+                Text("Some systems need keys from your own console. Point MacMan at your files once; they stay where they are.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Switch · prod.keys").fontWeight(.medium)
+                        if let found {
+                            Text(keysPath.isEmpty ? "Found automatically: \(found.path)" : found.path)
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        } else {
+                            Text("Not set. Needed to compress Switch games.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button("Choose…") { Self.chooseSwitchKeys { keysPath = $0.path } }
+                    if !keysPath.isEmpty {
+                        Button("Forget") { keysPath = "" }
+                    }
+                }
+                Divider()
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Wii U · common.key and title keys").fontWeight(.medium)
+                        Text("Only needed to decrypt. Chosen in Advanced tools › Wii U when you need them.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+            }
+            .padding(14)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+            Spacer()
+            Label("MacMan never includes, downloads or uploads keys. Only the file's location is remembered.",
+                  systemImage: "lock")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(24)
+    }
+
+    static func chooseSwitchKeys(_ done: (URL) -> Void) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.prompt = "Use Keys"
+        panel.message = "Choose your prod.keys file"
+        if panel.runModal() == .OK, let url = panel.url { done(url) }
+    }
+}

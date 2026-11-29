@@ -4,6 +4,8 @@ enum RVZFormat: String, CaseIterable, Identifiable {
     case rvz = "rvz"
     case gcz = "gcz"
     case wia = "wia"
+    /// Plain, uncompressed image.
+    case iso = "iso"
     var id: String { rawValue }
     var displayName: String { rawValue.uppercased() }
 }

@@ -65,7 +65,7 @@ struct DropZoneView: View {
     // plain `as? URL` cast silently fails and the drop appears to do nothing.
     // Prefer `loadObject(ofClass:)`, which decodes the representation correctly,
     // and fall back to decoding the raw data ourselves.
-    private static func loadFileURL(from provider: NSItemProvider) async -> URL? {
+    static func loadFileURL(from provider: NSItemProvider) async -> URL? {
         if provider.canLoadObject(ofClass: URL.self) {
             let url: URL? = await withCheckedContinuation { continuation in
                 _ = provider.loadObject(ofClass: URL.self) { url, _ in

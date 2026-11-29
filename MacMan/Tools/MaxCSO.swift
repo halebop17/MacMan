@@ -10,11 +10,24 @@ struct MaxCSOTool {
     func compress(
         input: URL,
         output: URL,
+        zso: Bool = false,
         onOutput: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> ToolOutput {
+        // ZSO (lz4) is what Open PS2 Loader reads; plain CSO is for the PSP.
+        let format = zso ? ["--format=zso"] : []
+        return try await ToolRunner.run(
+            executableURL: executableURL,
+            arguments: format + [input.path, "-o", output.path],
+            onOutput: onOutput
+        )
+    }
+
+    /// Reads every block of a CSO/ZSO (`--crc`), so a damaged file fails here.
+    @discardableResult
+    func check(input: URL, onOutput: @escaping @Sendable (String) -> Void = { _ in }) async throws -> ToolOutput {
         try await ToolRunner.run(
             executableURL: executableURL,
-            arguments: [input.path, "-o", output.path],
+            arguments: ["--crc", input.path],
             onOutput: onOutput
         )
     }
