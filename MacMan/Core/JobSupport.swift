@@ -242,3 +242,99 @@ final class ProgressRelay: @unchecked Sendable {
         return value / 100
     }
 }
+
+// MARK: - Safe output for Advanced tools
+
+/// The Convert engine's safety path, for the per-format Advanced tools:
+/// conflict policy → free-space check → write into a hidden temp folder →
+/// optional verify → move every produced file into place. Cancel or a failure
+/// never leaves a half-written file where the output should be.
+enum SafeOutput {
+    enum Outcome {
+        case saved(URL)
+        case skipped(URL)
+    }
+
+    @discardableResult
+    static func write(
+        to finalURL: URL,
+        inputBytes: Int64 = 0,
+        verify: (@Sendable (URL) async throws -> Void)? = nil,
+        work: (URL) async throws -> Void
+    ) async throws -> Outcome {
+        let fm = FileManager.default
+        var target = finalURL
+
+        if fm.fileExists(atPath: target.path) {
+            switch ConvertSettings.load().conflict {
+            case .skip:
+                return .skipped(target)
+            case .rename:
+                target = uniqueURL(for: target)
+            case .overwrite:
+                break
+            case .overwriteIfBroken:
+                if let verify, (try? await verify(target)) != nil { return .skipped(target) }
+            }
+        }
+
+        let dir = target.deletingLastPathComponent()
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        if inputBytes > 0,
+           let values = try? dir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeNameKey]),
+           let free = values.volumeAvailableCapacityForImportantUsage {
+            let needed = inputBytes + 256 * 1024 * 1024
+            if free < needed {
+                throw ConvertError.notEnoughSpace(needed: needed, volume: values.volumeName ?? "this disk")
+            }
+        }
+
+        let temp = try TempRegistry.makeTempDir(in: dir)
+        defer { TempRegistry.remove(temp) }
+        let tempFile = temp.appendingPathComponent(target.lastPathComponent)
+
+        try await work(tempFile)
+        try Task.checkCancellation()
+
+        let produced = try fm.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil)
+        guard !produced.isEmpty, produced.reduce(Int64(0), { $0 + GameDetector.fileSize($1) }) > 0 else {
+            throw ConvertError.noOutput
+        }
+        // Tools that pick their own file name (nsz) still produce exactly one main file.
+        let main = produced.first { $0.lastPathComponent == tempFile.lastPathComponent } ?? produced[0]
+        if let verify {
+            do { try await verify(main) } catch { throw ConvertError.notVerified }
+        }
+
+        for file in produced {
+            let destination = file == main ? target : dir.appendingPathComponent(file.lastPathComponent)
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: file)
+            } else {
+                try fm.moveItem(at: file, to: destination)
+            }
+        }
+        return .saved(target)
+    }
+
+    static func uniqueURL(for url: URL) -> URL {
+        let dir = url.deletingLastPathComponent()
+        let base = url.deletingPathExtension().lastPathComponent
+        let ext = url.pathExtension
+        var n = 2
+        var candidate = url
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = dir.appendingPathComponent("\(base) (\(n))").appendingPathExtension(ext)
+            n += 1
+        }
+        return candidate
+    }
+
+    /// One log line for the outcome, in the ✓ style the Advanced tools use.
+    static func logLine(_ outcome: Outcome) -> String {
+        switch outcome {
+        case .saved(let url): return "✓ \(url.lastPathComponent)"
+        case .skipped(let url): return "– \(url.lastPathComponent) is already there, skipped"
+        }
+    }
+}

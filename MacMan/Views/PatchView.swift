@@ -39,9 +39,13 @@ struct PatchView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("Patch")
+            .navigationSubtitle("Apply IPS, BPS or XDelta patches")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let required = requiredTool, !required.isAvailable {
@@ -83,14 +87,6 @@ struct PatchView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("ROM Patcher").font(.title2).bold()
-            Text("Apply XDelta, IPS, or BPS patches to ROM files")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private func filePicker(label: String, url: Binding<URL?>, extensions: [String]) -> some View {
         HStack {
@@ -138,15 +134,18 @@ struct PatchView: View {
         currentTask = Task {
             let log = logBuffer
             do {
-                switch fmt {
-                case .xdelta:
-                    guard let tool = xdeltaTool else { return }
-                    try await tool.apply(patch: patch, source: rom, output: out) { log.append($0) }
-                case .ips, .bps:
-                    guard let tool = flipsTool else { return }
-                    try await tool.apply(patch: patch, source: rom, output: out) { log.append($0) }
+                let (xdelta, flips) = (xdeltaTool, flipsTool)
+                let outcome = try await SafeOutput.write(to: out, inputBytes: GameDetector.fileSize(rom)) { temp in
+                    switch fmt {
+                    case .xdelta:
+                        guard let tool = xdelta else { return }
+                        try await tool.apply(patch: patch, source: rom, output: temp) { log.append($0) }
+                    case .ips, .bps:
+                        guard let tool = flips else { return }
+                        try await tool.apply(patch: patch, source: rom, output: temp) { log.append($0) }
+                    }
                 }
-                logBuffer.append("✓ Patch applied → \(out.lastPathComponent)")
+                logBuffer.append(SafeOutput.logLine(outcome))
                 await MainActor.run { statusMessage = "Done" }
             } catch {
                 logBuffer.append("✗ \(error.localizedDescription)")

@@ -19,9 +19,13 @@ struct RVZConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("RVZ / GCZ")
+            .navigationSubtitle("GameCube and Wii, using Dolphin's tool")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if tool == nil, let managed = detector.tool(id: "dolphin-tool") {
@@ -59,15 +63,6 @@ struct RVZConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("GameCube / Wii Converter")
-                .font(.title2).bold()
-            Text("Convert ISO/GCM images to RVZ, GCZ, or WIA using DolphinTool")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private var formatOptions: some View {
         GroupBox("Options") {
@@ -131,8 +126,19 @@ struct RVZConvertView: View {
                 let output = DolphinTool.outputURL(for: url, format: format, outputDir: outputDir)
                 await MainActor.run { statusMessage = "Converting \(url.lastPathComponent)…" }
                 do {
-                    try await tool.convert(input: url, output: output, format: format, compression: compression, compressionLevel: compressionLevel) { log.append($0) }
-                    logBuffer.append("✓ \(output.lastPathComponent)")
+                    let (format, compression, level) = (format, compression, compressionLevel)
+                    var verify: (@Sendable (URL) async throws -> Void)? = nil
+                    if !(format == .iso) {
+                        verify = { file in try await tool.verify(input: file) { log.append($0) } }
+                    }
+                    let outcome = try await SafeOutput.write(
+                        to: output, inputBytes: GameDetector.fileSize(url),
+                        verify: verify
+                    ) { temp in
+                        try await tool.convert(input: url, output: temp, format: format, compression: compression,
+                                               compressionLevel: level) { log.append($0) }
+                    }
+                    logBuffer.append(SafeOutput.logLine(outcome))
                 } catch {
                     logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }

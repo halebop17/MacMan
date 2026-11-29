@@ -17,9 +17,13 @@ struct CSOConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("CSO / ZSO")
+            .navigationSubtitle("Compressed ISOs for PSP and PS2 loaders")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if tool == nil, let managed = detector.tool(id: "maxcso") {
@@ -67,14 +71,6 @@ struct CSOConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("PSP CSO Converter").font(.title2).bold()
-            Text("Compress PSP ISOs to CSO/ZSO format using maxcso")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private var outputDirRow: some View {
         HStack {
@@ -104,12 +100,22 @@ struct CSOConvertView: View {
                 let output = MaxCSOTool.outputURL(for: url, decompress: decompress, outputDir: outputDir)
                 await MainActor.run { statusMessage = "Processing \(url.lastPathComponent)…" }
                 do {
-                    if decompress {
-                        try await tool.decompress(input: url, output: output) { log.append($0) }
-                    } else {
-                        try await tool.compress(input: url, output: output) { log.append($0) }
+                    let decompress = decompress
+                    var verify: (@Sendable (URL) async throws -> Void)? = nil
+                    if !(decompress) {
+                        verify = { file in try await tool.check(input: file) { log.append($0) } }
                     }
-                    logBuffer.append("✓ \(output.lastPathComponent)")
+                    let outcome = try await SafeOutput.write(
+                        to: output, inputBytes: GameDetector.fileSize(url),
+                        verify: verify
+                    ) { temp in
+                        if decompress {
+                            try await tool.decompress(input: url, output: temp) { log.append($0) }
+                        } else {
+                            try await tool.compress(input: url, output: temp) { log.append($0) }
+                        }
+                    }
+                    logBuffer.append(SafeOutput.logLine(outcome))
                 } catch {
                     logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }

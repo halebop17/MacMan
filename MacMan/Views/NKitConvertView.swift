@@ -26,9 +26,13 @@ struct NKitConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("NKit")
+            .navigationSubtitle("GameCube and Wii preservation format")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if monoURL == nil {
@@ -79,14 +83,6 @@ struct NKitConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("NKit Converter").font(.title2).bold()
-            Text("Convert GameCube/Wii images to NKit lossless preservation format")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private var monoMissingBanner: some View {
         HStack(spacing: 10) {

@@ -32,7 +32,6 @@
 		A025 /* EcmConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B025 /* EcmConvertView.swift */; };
 		A026 /* WBFSConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B026 /* WBFSConvertView.swift */; };
 		A027 /* NKitConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B027 /* NKitConvertView.swift */; };
-		A028 /* VerifyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B028 /* VerifyView.swift */; };
 		A030 /* PkgTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B030 /* PkgTool.swift */; };
 		A031 /* PS4ConvertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B031 /* PS4ConvertView.swift */; };
 		A032 /* NszTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = B032 /* NszTool.swift */; };
@@ -75,7 +74,6 @@
 		B025 /* EcmConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcmConvertView.swift; sourceTree = "<group>"; };
 		B026 /* WBFSConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WBFSConvertView.swift; sourceTree = "<group>"; };
 		B027 /* NKitConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NKitConvertView.swift; sourceTree = "<group>"; };
-		B028 /* VerifyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerifyView.swift; sourceTree = "<group>"; };
 		B030 /* PkgTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PkgTool.swift; sourceTree = "<group>"; };
 		B031 /* PS4ConvertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PS4ConvertView.swift; sourceTree = "<group>"; };
 		B032 /* NszTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NszTool.swift; sourceTree = "<group>"; };
@@ -174,7 +172,6 @@
 				B025 /* EcmConvertView.swift */,
 				B026 /* WBFSConvertView.swift */,
 				B027 /* NKitConvertView.swift */,
-				B028 /* VerifyView.swift */,
 				B031 /* PS4ConvertView.swift */,
 				B033 /* SwitchConvertView.swift */,
 			);
@@ -273,7 +270,6 @@
 				A025 /* EcmConvertView.swift in Sources */,
 				A026 /* WBFSConvertView.swift in Sources */,
 				A027 /* NKitConvertView.swift in Sources */,
-				A028 /* VerifyView.swift in Sources */,
 				A030 /* PkgTool.swift in Sources */,
 				A031 /* PS4ConvertView.swift in Sources */,
 				A032 /* NszTool.swift in Sources */,

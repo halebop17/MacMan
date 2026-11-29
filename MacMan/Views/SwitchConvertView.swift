@@ -73,9 +73,13 @@ struct SwitchConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("Switch NSZ")
+            .navigationSubtitle("NSP ↔ NSZ · XCI ↔ XCZ (Apple Silicon only)")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if !isAppleSilicon { intelBanner }
@@ -131,17 +135,6 @@ struct SwitchConvertView: View {
 
     // MARK: - Header
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Switch NSZ Converter").font(.title2).bold()
-            Text("Compress Switch NSP and XCI dumps to NSZ and XCZ using nsz")
-                .foregroundStyle(.secondary).font(.callout)
-            Label("Apple Silicon only — Intel Macs are not supported", systemImage: "cpu")
-                .font(.caption)
-                .foregroundStyle(isAppleSilicon ? Color.secondary : Color.orange)
-        }
-        .padding()
-    }
 
     // MARK: - Banners
 
@@ -363,18 +356,24 @@ struct SwitchConvertView: View {
 
                 do {
                     switch direction {
-                    case .compress:
-                        let produced = try await tool.compress(
-                            input: url, outputDir: outputDir, options: options,
-                            onLog: { log.append($0) }, onProgress: onProgress
-                        )
-                        logBuffer.append("✓ \(produced.lastPathComponent)")
-                    case .decompress:
-                        let produced = try await tool.decompress(
-                            input: url, outputDir: outputDir, overwrite: options.overwrite,
-                            onLog: { log.append($0) }, onProgress: onProgress
-                        )
-                        logBuffer.append("✓ \(produced.lastPathComponent)")
+                    case .compress, .decompress:
+                        // nsz names its own output; it writes into the temp folder and
+                        // SafeOutput moves the finished file to where nsz would have put it.
+                        guard let expected = NszTool.outputURL(for: url, outputDir: outputDir) else {
+                            throw NszToolError.unsupportedInput(url)
+                        }
+                        let compress = direction == .compress
+                        let outcome = try await SafeOutput.write(to: expected, inputBytes: GameDetector.fileSize(url)) { temp in
+                            let dir = temp.deletingLastPathComponent()
+                            if compress {
+                                try await tool.compress(input: url, outputDir: dir, options: options,
+                                                        onLog: { log.append($0) }, onProgress: onProgress)
+                            } else {
+                                try await tool.decompress(input: url, outputDir: dir, overwrite: true,
+                                                          onLog: { log.append($0) }, onProgress: onProgress)
+                            }
+                        }
+                        logBuffer.append(SafeOutput.logLine(outcome))
                     case .verify:
                         try await tool.verify(
                             input: url, quick: quickVerify,

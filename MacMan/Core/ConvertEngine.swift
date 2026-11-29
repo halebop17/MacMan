@@ -282,7 +282,7 @@ final class ConvertEngine: ObservableObject {
                 setStatus(id, .skipped("A converted file is already there"))
                 return
             case .rename:
-                output = Self.uniqueURL(for: output)
+                output = SafeOutput.uniqueURL(for: output)
             case .overwrite:
                 break
             case .overwriteIfBroken:
@@ -565,19 +565,6 @@ final class ConvertEngine: ObservableObject {
             outputBytes: item.status == .verified ? item.outputBytes : nil,
             result: result, output: item.outputURL?.path
         )
-    }
-
-    static func uniqueURL(for url: URL) -> URL {
-        let dir = url.deletingLastPathComponent()
-        let base = url.deletingPathExtension().lastPathComponent
-        let ext = url.pathExtension
-        var n = 2
-        var candidate = url
-        while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = dir.appendingPathComponent("\(base) (\(n))").appendingPathExtension(ext)
-            n += 1
-        }
-        return candidate
     }
 
     static func describe(_ error: Error) -> String {

@@ -74,9 +74,13 @@ struct WiiUConvertView: View {
     // MARK: - Body
 
     var body: some View {
+        page
+            .navigationTitle("Wii U")
+            .navigationSubtitle("WUD · WUX · extract · decrypt, using JWUDTool")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if !isToolReady {
@@ -145,15 +149,6 @@ struct WiiUConvertView: View {
 
     // MARK: - Header
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Wii U Converter")
-                .font(.title2).bold()
-            Text("Convert Wii U WUD · WUX disc images using JWUDTool")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     // MARK: - Missing tool banner
 
@@ -302,6 +297,26 @@ struct WiiUConvertView: View {
                 case .decryptPartition:
                     let out = WiiUTool.extractionDir(for: url, outputDir: outputDir)
                     op = .decryptPartition(input: url, output: out)
+                }
+
+                // Compress and decompress produce one file, so they get the safe path.
+                // Extract and decrypt write whole folders and keep their old behaviour.
+                if mode == .compressToWUX || mode == .decompressToWUD {
+                    let compress = mode == .compressToWUX
+                    let final = compress ? WiiUTool.compressedURL(for: url, outputDir: outputDir)
+                                         : WiiUTool.decompressedURL(for: url, outputDir: outputDir)
+                    do {
+                        let outcome = try await SafeOutput.write(to: final, inputBytes: GameDetector.fileSize(url)) { temp in
+                            let tempOp: WiiUOperation = compress ? .compress(input: url, output: temp)
+                                                                 : .decompress(input: url, output: temp)
+                            try await tool.run(operation: tempOp) { log.append($0) }
+                        }
+                        logBuffer.append(SafeOutput.logLine(outcome))
+                    } catch {
+                        logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
+                    }
+                    await MainActor.run { progress = Double(i + 1) / total }
+                    continue
                 }
 
                 do {

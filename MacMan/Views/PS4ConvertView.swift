@@ -54,9 +54,13 @@ struct PS4ConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("PS4 PKG")
+            .navigationSubtitle("Build and unpack PS4 packages")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if tool == nil, let managed = detector.tool(id: "pkgtool") {
@@ -118,14 +122,6 @@ struct PS4ConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("PS4 PKG Converter").font(.title2).bold()
-            Text("Build and unpack PS4 packages using PkgTool (LibOrbisPkg)")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     // PkgTool has no arm64 build, so without Rosetta the process cannot even start.
     private var rosettaBanner: some View {

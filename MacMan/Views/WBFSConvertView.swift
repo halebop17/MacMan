@@ -18,9 +18,13 @@ struct WBFSConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("WBFS")
+            .navigationSubtitle("GameCube and Wii for USB loaders, with FAT32 splitting")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if tool == nil, let managed = detector.tool(id: "wit") {
@@ -73,14 +77,6 @@ struct WBFSConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("WBFS / ISO Converter").font(.title2).bold()
-            Text("Convert and split GameCube/Wii images using wit (Wiimms ISO Tools)")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private var outputDirRow: some View {
         HStack {
@@ -110,8 +106,11 @@ struct WBFSConvertView: View {
                 let output = WitTool.outputURL(for: url, format: targetFormat, outputDir: outputDir)
                 await MainActor.run { statusMessage = "Processing \(url.lastPathComponent)…" }
                 do {
-                    try await tool.convert(input: url, output: output, format: targetFormat, split: splitForFAT32) { log.append($0) }
-                    logBuffer.append("✓ \(output.lastPathComponent)")
+                    let (format, split) = (targetFormat, splitForFAT32)
+                    let outcome = try await SafeOutput.write(to: output, inputBytes: GameDetector.fileSize(url)) { temp in
+                        try await tool.convert(input: url, output: temp, format: format, split: split) { log.append($0) }
+                    }
+                    logBuffer.append(SafeOutput.logLine(outcome))
                 } catch {
                     logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }

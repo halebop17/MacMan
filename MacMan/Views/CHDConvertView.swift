@@ -86,9 +86,13 @@ struct CHDConvertView: View {
     }
 
     var body: some View {
+        page
+            .navigationTitle("CHD")
+            .navigationSubtitle(mode == .toCHD ? "PS1 · PS2 · PSP · Dreamcast · Saturn · Sega CD" : "Extract CHD back to BIN/CUE or ISO")
+    }
+
+    private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if tool == nil, let managed = detector.tool(id: "chdman") {
@@ -174,17 +178,6 @@ struct CHDConvertView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("CHD Converter")
-                .font(.title2).bold()
-            Text(mode == .toCHD
-                ? "Compress PS1 · PS2 · PSP · Dreamcast · Saturn · Sega CD disc images into CHD format"
-                : "Extract CHD archives back to Bin/Cue or ISO disc images")
-                .foregroundStyle(.secondary).font(.callout)
-        }
-        .padding()
-    }
 
     private var outputDirPicker: some View {
         HStack {
@@ -225,9 +218,13 @@ struct CHDConvertView: View {
                 await MainActor.run {
                     statusMessage = mode == .toCHD ? "Converting \(url.lastPathComponent)…" : "Extracting \(url.lastPathComponent)…"
                 }
-                let op: CHDManOperation
+                // Each operation is built against a temp path; SafeOutput moves the
+                // result (and a .cue's .bin) into place only once it's complete.
+                let finalURL: URL
+                let makeOp: (URL) -> CHDManOperation
+                var verify: (@Sendable (URL) async throws -> Void)? = nil
                 if mode == .toCHD {
-                    let output = CHDManTool.outputURL(for: url, outputDir: outputDir)
+                    finalURL = CHDManTool.outputURL(for: url, outputDir: outputDir)
                     // Bin/Cue and GDI are CD-only; an ISO follows the disc-type picker,
                     // and Automatic looks at the image itself.
                     let isISO = url.pathExtension.lowercased() == "iso"
@@ -240,30 +237,31 @@ struct CHDConvertView: View {
                         media = CHDManTool.detectMedia(forISO: url)
                         log.append("\(url.lastPathComponent): detected \(media == .dvd ? "DVD" : "CD") image")
                     }
-                    op = media == .dvd
-                        ? .createDVD(input: url, output: output)
-                        : .createCD(input: url, output: output)
+                    makeOp = { temp in
+                        media == .dvd ? .createDVD(input: url, output: temp) : .createCD(input: url, output: temp)
+                    }
+                    verify = { file in try await tool.verify(input: file) { log.append($0) } }
                 } else {
                     switch extractionFormat {
                     case .binCue:
-                        let cueOutput = cueOutputURL(for: url)
-                        let binOutput = binOutputURL(for: url)
-                        op = .extractToCue(chd: url, cueOutput: cueOutput, binOutput: binOutput)
+                        finalURL = cueOutputURL(for: url)
+                        makeOp = { temp in
+                            .extractToCue(chd: url, cueOutput: temp,
+                                          binOutput: temp.deletingPathExtension().appendingPathExtension("bin"))
+                        }
                     case .iso:
-                        let output = extractionOutputURL(for: url)
-                        op = .extractToISO(chd: url, output: output)
+                        finalURL = extractionOutputURL(for: url)
+                        makeOp = { temp in .extractToISO(chd: url, output: temp) }
                     }
                 }
 
                 do {
-                    _ = try await tool.run(operation: op) { log.append($0) }
-                    let successName: String
-                    if mode == .toCHD {
-                        successName = CHDManTool.outputURL(for: url, outputDir: outputDir).lastPathComponent
-                    } else {
-                        successName = extractionFormat == .binCue ? cueOutputURL(for: url).lastPathComponent : extractionOutputURL(for: url).lastPathComponent
+                    let outcome = try await SafeOutput.write(
+                        to: finalURL, inputBytes: GameDetector.fileSize(url), verify: verify
+                    ) { temp in
+                        _ = try await tool.run(operation: makeOp(temp)) { log.append($0) }
                     }
-                    logBuffer.append("✓ \(successName)")
+                    logBuffer.append(SafeOutput.logLine(outcome))
                 } catch {
                     logBuffer.append("✗ \(url.lastPathComponent): \(error.localizedDescription)")
                 }
