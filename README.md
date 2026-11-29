@@ -27,12 +27,12 @@ Drop your games onto MacMan. It works out what each one is, picks the best forma
 
 ## Requirements
 
-- macOS 14 or later
+- macOS 14 or later on an Apple Silicon Mac (M1 or newer)
 - Helper tools install themselves when needed. **Settings › Systems** shows what's ready per system and installs what's missing with one click.
   - CHD needs `chdman` (installed via Homebrew).
   - GameCube and Wii need Dolphin (MacMan uses the `dolphin-tool` inside it).
   - Wii U needs Java.
-  - Switch needs an Apple Silicon Mac and your own `prod.keys`.
+  - Switch needs your own `prod.keys`.
 - `maxcso`, `wit` and `ecm` ship inside MacMan.
 
 MacMan never includes, downloads or uploads keys. Point it at your own files once in **Settings › Keys**; only their location is remembered.
@@ -87,7 +87,7 @@ Open **Advanced tools** in the sidebar for the individual converters and all the
 - **A row says a tool is missing.** Click its Install button, or open **Settings › Systems**.
 - **A game didn't convert.** Click the message on its row to see the tool's output. Your original is untouched.
 - **A PS2 game made with MacMan doesn't boot.** A few small PS2 DVD games fit on a CD and are detected as CD. Use **Advanced tools › CHD** and set Disc type to DVD.
-- **Switch games need keys.** Choose your `prod.keys` in **Settings › Keys**. Switch support needs an Apple Silicon Mac.
+- **Switch games need keys.** Choose your `prod.keys` in **Settings › Keys**.
 - **PS4 PKG on Apple Silicon** needs Rosetta 2: `softwareupdate --install-rosetta --agree-to-license`.
 - **NKit** needs Mono (`brew install mono`) and the NKit tools in `~/Library/Application Support/MacMan/bin/`.
 
