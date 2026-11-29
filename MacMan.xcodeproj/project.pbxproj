@@ -87,6 +87,8 @@
 		A113 /* GameJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = B113 /* GameJob.swift */; };
 		A114 /* Organize.swift in Sources */ = {isa = PBXBuildFile; fileRef = B114 /* Organize.swift */; };
 		A115 /* OrganizeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B115 /* OrganizeEngine.swift */; };
+		A116 /* Presets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B116 /* Presets.swift */; };
+		A117 /* OrganizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B117 /* OrganizeView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -173,6 +175,8 @@
 		B113 /* GameJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameJob.swift; sourceTree = "<group>"; };
 		B114 /* Organize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Organize.swift; sourceTree = "<group>"; };
 		B115 /* OrganizeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeEngine.swift; sourceTree = "<group>"; };
+		B116 /* Presets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presets.swift; sourceTree = "<group>"; };
+		B117 /* OrganizeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -213,6 +217,7 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B116 /* Presets.swift */,
 				B115 /* OrganizeEngine.swift */,
 				B114 /* Organize.swift */,
 				B113 /* GameJob.swift */,
@@ -254,6 +259,7 @@
 		VIEWSGROUP /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				B117 /* OrganizeView.swift */,
 				B107 /* SettingsView.swift */,
 				B106 /* CheckView.swift */,
 				B105 /* ConvertView.swift */,
@@ -440,6 +446,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A117 /* OrganizeView.swift in Sources */,
+				A116 /* Presets.swift in Sources */,
 				A115 /* OrganizeEngine.swift in Sources */,
 				A114 /* Organize.swift in Sources */,
 				A113 /* GameJob.swift in Sources */,

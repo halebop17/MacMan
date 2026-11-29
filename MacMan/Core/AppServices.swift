@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var router: AppRouter?
     static var engine: ConvertEngine?
     static var check: CheckModel?
+    static var organize: OrganizeEngine?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self

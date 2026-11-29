@@ -7,6 +7,7 @@ struct MacManApp: App {
     @StateObject private var detector: ToolDetector
     @StateObject private var engine: ConvertEngine
     @StateObject private var check: CheckModel
+    @StateObject private var organize: OrganizeEngine
 
     init() {
         // Remove half-written files from a run that was interrupted by a crash or force-quit.
@@ -17,8 +18,11 @@ struct MacManApp: App {
         _engine = StateObject(wrappedValue: engine)
         let check = CheckModel(detector: detector)
         _check = StateObject(wrappedValue: check)
+        let organize = OrganizeEngine(detector: detector)
+        _organize = StateObject(wrappedValue: organize)
         AppDelegate.engine = engine
         AppDelegate.check = check
+        AppDelegate.organize = organize
     }
 
     var body: some Scene {
@@ -28,6 +32,7 @@ struct MacManApp: App {
                 .environmentObject(engine)
                 .environmentObject(check)
                 .environmentObject(router)
+                .environmentObject(organize)
                 .onAppear { AppDelegate.router = router }
                 .frame(minWidth: 900, minHeight: 600)
         }

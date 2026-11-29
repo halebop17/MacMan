@@ -34,6 +34,7 @@ enum AdvancedTool: String, CaseIterable, Identifiable {
 enum Destination: Hashable {
     case convert
     case check
+    case organize
     case tool(AdvancedTool)
 }
 
@@ -51,6 +52,8 @@ struct ContentView: View {
                     .tag(Destination.convert)
                 Label("Check", systemImage: "checkmark.shield")
                     .tag(Destination.check)
+                Label("Organize", systemImage: "square.grid.2x2")
+                    .tag(Destination.organize)
 
                 Section(isExpanded: $advancedExpanded) {
                     ForEach(AdvancedTool.allCases) { tool in
@@ -90,6 +93,8 @@ struct ContentView: View {
             ConvertView()
         case .check:
             CheckView()
+        case .organize:
+            OrganizeView()
         case .tool(let tool):
             switch tool {
             case .chd: CHDConvertView(detector: detector)
