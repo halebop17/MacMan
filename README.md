@@ -14,7 +14,8 @@ Drop your games onto MacMan. It works out what each one is, picks the best forma
   - 3DS (decrypted .3ds, .cci, .cxi, .cia, .3dsx) → **Z3DS** for Azahar
   - Wii U game folders (with their update and DLC) → **WUA** for Cemu
   - Already-compressed files can be turned back into ISO, BIN/CUE, GDI, NSP, XCI or WUD.
-- **Check.** Compare your games against a No-Intro or Redump DAT and see which are perfect, misnamed or unknown.
+- **Check.** Compare your games against your No-Intro and Redump DATs and see which are perfect, misnamed, duplicated, damaged or missing. Fix names in one click.
+- **Organize.** Point MacMan at a messy folder and get a clean library on your Mac, an SD card or a USB drive, laid out for ES-DE, EmuDeck, RetroDECK, Batocera, ROCKNIX, RetroArch, MiSTer, Analogue Pocket, Onion OS, spruce, MinUI, a modded Wii or a PS2 with OPL. One copy per game, in your preferred region.
 - **Advanced tools.** The individual converters (CHD, RVZ, WBFS, NKit, CSO, ECM, Wii U, PS4 PKG, Switch NSZ, Patch) with every option, tucked away in the sidebar.
 
 ## Safe by design
@@ -59,6 +60,23 @@ You can close the window while it works. Progress shows on the Dock icon and you
 2. Choose a DAT in Check, then drop your games.
 
 MacMan shows how many files are verified, have the wrong name, or aren't in the DAT. Looking inside compressed files (CHD, RVZ, CSO) is coming in a later update.
+
+### Organize
+
+1. Drop the folder with your games. MacMan shows what it found per system.
+2. Choose where the library goes (connected SD cards and USB drives are listed) and what it's for.
+3. Review the plan: what each system becomes, what's left out and why, and whether it fits. **Customise…** sets region order, versions and letter folders.
+4. Press **Organize**. Your originals are never moved or changed.
+
+Save your choices as a **preset** to reuse them.
+
+### Automation
+
+- **Finder:** right-click files or folders for **Compress with MacMan** or **Check with MacMan**. Dropping files on the Dock icon adds them to Convert.
+- **Quick Look:** press Space on a CHD, RVZ, CSO, NSZ, WBFS, Z3DS or similar file to see what it is.
+- **Watch folders** (Settings › Automation): new games that land in a folder are converted, or organized with a preset, while MacMan is open.
+- **Shortcuts:** Convert Games, Check Games and Organize Games actions.
+- **Spotlight:** converted, organized and verified games show up with their system and format.
 
 ### Advanced tools
 

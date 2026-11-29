@@ -8,6 +8,7 @@ struct MacManApp: App {
     @StateObject private var engine: ConvertEngine
     @StateObject private var check: CheckModel
     @StateObject private var organize: OrganizeEngine
+    @StateObject private var watch: WatchFolderService
 
     init() {
         // Remove half-written files from a run that was interrupted by a crash or force-quit.
@@ -23,6 +24,11 @@ struct MacManApp: App {
         AppDelegate.engine = engine
         AppDelegate.check = check
         AppDelegate.organize = organize
+        let watch = WatchFolderService()
+        watch.engine = engine
+        watch.organize = organize
+        watch.startAll()
+        _watch = StateObject(wrappedValue: watch)
     }
 
     var body: some Scene {
@@ -46,6 +52,7 @@ struct MacManApp: App {
             SettingsView()
                 .environmentObject(detector)
                 .environmentObject(check)
+                .environmentObject(watch)
         }
     }
 }

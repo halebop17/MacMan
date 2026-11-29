@@ -91,6 +91,10 @@ final class ConvertEngine: ObservableObject {
 
     let detector: ToolDetector
     private var runTask: Task<Void, Never>?
+    /// Start converting as soon as the current scan finishes (watch folders, Shortcuts).
+    private var autoStart = false
+    /// Files that arrived while a batch was running; converted next.
+    private var pendingAutomatic: [URL] = []
     private var logs: [UUID: LogBuffer] = [:]
 
     init(detector: ToolDetector) {
@@ -127,6 +131,27 @@ final class ConvertEngine: ObservableObject {
                 }
             items += newItems
             phase = items.isEmpty ? .empty : .ready
+            if autoStart {
+                autoStart = false
+                start()
+            }
+        }
+    }
+
+    /// Adds files and converts them without waiting for a click. If a batch is
+    /// running, they're converted when it finishes.
+    func convertAutomatically(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        switch phase {
+        case .running, .scanning:
+            pendingAutomatic += urls
+        case .done:
+            clear()
+            autoStart = true
+            add(urls)
+        default:
+            autoStart = true
+            add(urls)
         }
     }
 
@@ -260,6 +285,16 @@ final class ConvertEngine: ObservableObject {
         SystemFeedback.endLongTask()
         ArchiveExtractor.removeAllStaging()
         phase = .done
+
+        SpotlightIndex.index(items.filter { $0.status == .verified }.compactMap { item in
+            item.outputURL.map { ($0, item.game.name, "\(item.game.system.displayName) · \(item.target?.label ?? "")") }
+        })
+
+        if !pendingAutomatic.isEmpty {
+            let next = pendingAutomatic
+            pendingAutomatic = []
+            convertAutomatically(next)
+        }
 
         let done = items.filter { $0.status == .verified }.count
         let failed = items.filter { if case .failed = $0.status { return true } else { return false } }.count

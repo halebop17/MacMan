@@ -1,4 +1,5 @@
 import AppKit
+import CoreSpotlight
 import SwiftUI
 
 /// Which screen the main window shows. Shared so Finder and the Dock can switch it.
@@ -25,6 +26,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Files dropped on the Dock icon, or opened with MacMan, go to Convert.
     func application(_ application: NSApplication, open urls: [URL]) {
         convert(urls)
+    }
+
+    /// A game picked in Spotlight is shown in Finder.
+    func application(_ application: NSApplication, continue userActivity: NSUserActivity,
+                     restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard userActivity.activityType == CSSearchableItemActionType,
+              let path = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return false }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        return true
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

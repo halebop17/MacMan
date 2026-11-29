@@ -89,6 +89,8 @@
 		A115 /* OrganizeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B115 /* OrganizeEngine.swift */; };
 		A116 /* Presets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B116 /* Presets.swift */; };
 		A117 /* OrganizeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B117 /* OrganizeView.swift */; };
+		A118 /* Automation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B118 /* Automation.swift */; };
+		A119 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B119 /* Intents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -177,6 +179,8 @@
 		B115 /* OrganizeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeEngine.swift; sourceTree = "<group>"; };
 		B116 /* Presets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presets.swift; sourceTree = "<group>"; };
 		B117 /* OrganizeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeView.swift; sourceTree = "<group>"; };
+		B118 /* Automation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation.swift; sourceTree = "<group>"; };
+		B119 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -217,6 +221,8 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B119 /* Intents.swift */,
+				B118 /* Automation.swift */,
 				B116 /* Presets.swift */,
 				B115 /* OrganizeEngine.swift */,
 				B114 /* Organize.swift */,
@@ -446,6 +452,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A119 /* Intents.swift in Sources */,
+				A118 /* Automation.swift in Sources */,
 				A117 /* OrganizeView.swift in Sources */,
 				A116 /* Presets.swift in Sources */,
 				A115 /* OrganizeEngine.swift in Sources */,

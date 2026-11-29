@@ -9,6 +9,8 @@ struct SettingsView: View {
                 .tabItem { Label("Library", systemImage: "books.vertical") }
             KeysSettingsView()
                 .tabItem { Label("Keys", systemImage: "key") }
+            AutomationSettingsView()
+                .tabItem { Label("Automation", systemImage: "gearshape.2") }
         }
         .frame(width: 640, height: 500)
     }
@@ -312,5 +314,82 @@ struct LibrarySettingsView: View {
             customFolder = url.path
             check.loadLibrary()
         }
+    }
+}
+
+// MARK: - Automation
+
+/// Watch folders and Open at login. Shortcuts actions need no setup.
+struct AutomationSettingsView: View {
+    @EnvironmentObject private var watch: WatchFolderService
+    @State private var openAtLogin = LoginItem.isEnabled
+    @State private var presets: [OrganizePreset] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Automation").font(.title2).bold()
+                Text("Folders MacMan watches while it's open. New games that land in them are converted, or organized with a preset.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 0) {
+                if watch.folders.isEmpty {
+                    Text("No watch folders yet").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(18)
+                }
+                ForEach(watch.folders) { folder in
+                    HStack(spacing: 12) {
+                        Image(systemName: "folder").foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(folder.url.lastPathComponent).fontWeight(.medium)
+                            Text(folder.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
+                        Spacer()
+                        Picker("", selection: Binding(get: { folder.action }, set: { watch.setAction($0, for: folder.id) })) {
+                            Text("Convert in place").tag(WatchFolder.Action.convert)
+                            ForEach(presets) { p in
+                                Text("Organize with “\(p.name)”").tag(WatchFolder.Action.organize(preset: p.name))
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 220)
+                        Button { watch.remove(folder.id) } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.borderless)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    if folder.id != watch.folders.last?.id { Divider() }
+                }
+            }
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+            HStack {
+                Button("Add watch folder…") { addFolder() }
+                Spacer()
+                if let event = watch.lastEvent {
+                    Text(event).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+
+            Toggle("Open MacMan at login, so watch folders keep working", isOn: $openAtLogin)
+                .onChange(of: openAtLogin) { _, on in LoginItem.set(on) }
+
+            Divider()
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Shortcuts").fontWeight(.medium)
+                Text("MacMan adds Convert Games, Check Games and Organize Games actions to the Shortcuts app. Organize uses your presets.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(24)
+        .onAppear { presets = PresetStore.all() }
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.prompt = "Watch"
+        if panel.runModal() == .OK, let url = panel.url { watch.add(url, action: .convert) }
     }
 }

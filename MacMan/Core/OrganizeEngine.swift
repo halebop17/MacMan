@@ -110,6 +110,22 @@ final class OrganizeEngine: ObservableObject {
 
     func stop() { task?.cancel() }
 
+    /// Runs a whole Organize with a preset and no clicks (watch folders, Shortcuts).
+    /// Returns false if Organize is busy or the preset has no destination.
+    @discardableResult
+    func runAutomatically(_ urls: [URL], preset: OrganizePreset) async -> Bool {
+        guard step != .running, let path = preset.destinationPath, !urls.isEmpty else { return false }
+        reset()
+        setSources(urls)
+        while scanning != nil { try? await Task.sleep(nanoseconds: 200_000_000) }
+        options = preset.options
+        destination = URL(fileURLWithPath: path, isDirectory: true)
+        goToReview()
+        guard !planned.isEmpty else { return true }
+        start()
+        return true
+    }
+
     func reset() {
         guard step != .running else { return }
         sources = []
@@ -144,6 +160,9 @@ final class OrganizeEngine: ObservableObject {
         SystemFeedback.setDockProgress(nil, remaining: 0)
         SystemFeedback.endLongTask()
         step = .done
+        SpotlightIndex.index(items.filter { $0.status == .verified }.compactMap { item in
+            item.destination.map { ($0, item.game.name, item.platform.displayName) }
+        })
         let done = items.filter { $0.status == .verified }.count
         if !NSApp.isActive { SystemFeedback.notify(title: "Your library is ready", body: "\(done) games organized") }
     }

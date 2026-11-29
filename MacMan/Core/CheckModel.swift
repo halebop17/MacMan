@@ -100,6 +100,9 @@ final class CheckModel: ObservableObject {
             results = collected
             missing = LibraryChecker.missing(results: collected, library: library)
             HashCache.shared.save()
+            SpotlightIndex.index(collected.filter { $0.kind == .verified }.map {
+                ($0.item.primaryURL, $0.matchedGame ?? $0.item.name, "Verified · \($0.detail)")
+            })
             isChecking = false
         }
     }
