@@ -229,6 +229,7 @@ final class ConvertEngine: ObservableObject {
 
     private func runBatch(settings: ConvertSettings) async {
         SystemFeedback.beginLongTask(reason: "Converting games")
+        let job = GameJob(detector: detector)
         var report = RunReport()
         let queue = items.filter { $0.status == .waiting }.map(\.id)
 
@@ -238,7 +239,7 @@ final class ConvertEngine: ObservableObject {
             }
             if Task.isCancelled { break }
             SystemFeedback.setDockProgress(Double(n) / Double(queue.count), remaining: queue.count - n)
-            await process(id, settings: settings)
+            await process(id, settings: settings, job: job)
             if let item = items.first(where: { $0.id == id }) { report.entries.append(entry(for: item)) }
         }
 
@@ -267,7 +268,7 @@ final class ConvertEngine: ObservableObject {
         if !NSApp.isActive { SystemFeedback.notify(title: "MacMan is done", body: body) }
     }
 
-    private func process(_ id: UUID, settings: ConvertSettings) async {
+    private func process(_ id: UUID, settings: ConvertSettings, job: GameJob) async {
         guard let idx = items.firstIndex(where: { $0.id == id }), let target = items[idx].target else { return }
         let game = items[idx].game
         currentID = id
@@ -292,7 +293,7 @@ final class ConvertEngine: ObservableObject {
                 break
             case .overwriteIfBroken:
                 setStatus(id, .working("Checking the file that's already there"))
-                if (try? await verify(output, target: target, game: game, log: log)) != nil {
+                if (try? await job.verify(output, target: target, game: game, log: log)) != nil {
                     setStatus(id, .skipped("Already converted, and it checks out"))
                     return
                 }
@@ -308,59 +309,21 @@ final class ConvertEngine: ObservableObject {
             return
         }
 
-        // 3. Convert into a temp folder on the destination volume.
-        let tempDir: URL
-        do {
-            try fm.createDirectory(at: destDir, withIntermediateDirectories: true)
-            tempDir = try TempRegistry.makeTempDir(in: destDir)
-        } catch {
-            setStatus(id, .failed("Can't write to \(destDir.lastPathComponent): \(error.localizedDescription)"))
-            return
-        }
-        defer { TempRegistry.remove(tempDir) }
-
+        // 3–5. Convert in a temp folder, verify, move into place.
         let relay = ProgressRelay { [weak self] value in self?.progress[id] = value }
         progress[id] = nil
-
-        setStatus(id, .working(target.isUncompressed && FormatCatalog.keepsByDefault(game) ? "Unpacking" : "Converting"))
-        let produced: URL
+        let outputBytes: Int64
         do {
-            produced = try await convert(game, to: target, tempOutput: tempDir.appendingPathComponent(output.lastPathComponent),
-                                         tempDir: tempDir, settings: settings, log: log, relay: relay)
-            guard fm.fileExists(atPath: produced.path), GameDetector.fileSize(produced) > 0 else { throw ConvertError.noOutput }
-        } catch {
-            if Task.isCancelled { setStatus(id, .cancelled) } else { setStatus(id, .failed(Self.describe(error))) }
-            return
-        }
-
-        // 4. Verify before anything else happens.
-        setStatus(id, .verifying)
-        progress[id] = nil
-        do {
-            try await verify(produced, target: target, game: game, log: log)
-        } catch {
-            if Task.isCancelled { setStatus(id, .cancelled) } else { setStatus(id, .failed(ConvertError.notVerified.localizedDescription)) }
-            return
-        }
-        if Task.isCancelled { setStatus(id, .cancelled); return }
-
-        // 5. Move into place: the main file plus any companions (a .cue's .bin,
-        //    a .gdi's tracks), all written with the final name into the temp folder.
-        var outputBytes: Int64 = 0
-        do {
-            let producedFiles = try fm.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
-            for file in producedFiles {
-                let destination = file.standardizedFileURL == produced.standardizedFileURL
-                    ? output : destDir.appendingPathComponent(file.lastPathComponent)
-                outputBytes += GameDetector.fileSize(file)
-                if fm.fileExists(atPath: destination.path) {
-                    _ = try fm.replaceItemAt(destination, withItemAt: file)
-                } else {
-                    try fm.moveItem(at: file, to: destination)
+            outputBytes = try await job.produce(game, to: target, output: output, compression: settings.compression,
+                                                log: log, relay: relay) { [weak self] phase in
+                Task { @MainActor in
+                    self?.progress[id] = nil
+                    self?.setStatus(id, phase == "Verifying" ? .verifying : .working(phase))
                 }
             }
         } catch {
-            setStatus(id, .failed("Couldn't save \(output.lastPathComponent): \(error.localizedDescription)"))
+            if Task.isCancelled || error is CancellationError { setStatus(id, .cancelled) }
+            else { setStatus(id, .failed(Self.describe(error))) }
             return
         }
 
@@ -379,170 +342,6 @@ final class ConvertEngine: ObservableObject {
         items[i].originalsTrashed = trashed
         items[i].status = .verified
         progress[id] = nil
-    }
-
-    // MARK: Tools
-
-    private func executable(_ toolID: String) throws -> URL {
-        guard let url = detector.tool(id: toolID)?.executableURL else {
-            throw ToolRunnerError.toolNotFound(toolID)
-        }
-        return url
-    }
-
-    private func convert(_ game: DetectedGame, to target: TargetFormat, tempOutput: URL, tempDir: URL,
-                         settings: ConvertSettings, log: LogBuffer, relay: ProgressRelay) async throws -> URL {
-        let input = game.primaryURL
-        let onLine: @Sendable (String) -> Void = { line in
-            log.append(line)
-            if let p = ProgressRelay.percent(in: line) { relay.report(p) }
-        }
-        let smallest = settings.compression == .smallest
-
-        switch target {
-        case .chd:
-            let media = Self.chdMedia(for: game)
-            var chd = CHDManTool(executableURL: try executable("chdman"))
-            if smallest { chd.codecs = media == .dvd ? CHDManTool.smallestDVDCodecs : CHDManTool.smallestCDCodecs }
-            let op: CHDManOperation = media == .dvd
-                ? .createDVD(input: input, output: tempOutput)
-                : .createCD(input: input, output: tempOutput)
-            try await chd.run(operation: op, onOutput: onLine)
-            return tempOutput
-
-        case .binCue:
-            let chd = CHDManTool(executableURL: try executable("chdman"))
-            try await chd.run(operation: .extractToCue(chd: input, cueOutput: tempOutput,
-                                                       binOutput: tempOutput.deletingPathExtension().appendingPathExtension("bin")),
-                              onOutput: onLine)
-            return tempOutput
-
-        case .gdi:
-            let chd = CHDManTool(executableURL: try executable("chdman"))
-            try await chd.run(operation: .extractToGDI(chd: input, gdiOutput: tempOutput), onOutput: onLine)
-            return tempOutput
-
-        case .iso where game.format == .chd:
-            let chd = CHDManTool(executableURL: try executable("chdman"))
-            try await chd.run(operation: .extractToISO(chd: input, output: tempOutput), onOutput: onLine)
-            return tempOutput
-
-        case .iso where game.format == .cso || game.format == .zso:
-            let maxcso = MaxCSOTool(executableURL: try executable("maxcso"))
-            try await maxcso.decompress(input: input, output: tempOutput, onOutput: onLine)
-            return tempOutput
-
-        case .rvz, .iso:
-            let dolphin = DolphinTool(executableURL: try executable("dolphin-tool"))
-            try await dolphin.convert(input: input, output: tempOutput, format: target == .rvz ? .rvz : .iso,
-                                      compression: .zstd, compressionLevel: smallest ? 19 : 5, onOutput: onLine)
-            return tempOutput
-
-        case .nsp, .xci:
-            let nsz = NszTool(executableURL: try executable("nsz"), keysURL: Self.switchKeysURL())
-            return try await nsz.decompress(input: input, outputDir: tempDir,
-                                            onLog: { log.append($0) },
-                                            onProgress: { p, _ in if let p { relay.report(p) } })
-
-        case .z3ds:
-            guard let kind = Z3DS.kind(of: input) else { throw Z3DS.Z3DSError.notA3DSFile }
-            try await Task.detached(priority: .userInitiated) {
-                try Z3DS.compress(input: input, output: tempOutput, kind: kind) { relay.report($0) }
-            }.value
-            return tempOutput
-
-        case .wua:
-            try await WUA.pack(game.wiiUTitles, output: tempOutput) { relay.report($0) }
-            return tempOutput
-
-        case .original3DS:
-            try await Task.detached(priority: .userInitiated) {
-                try Z3DS.decompress(input: input, output: tempOutput) { relay.report($0) }
-            }.value
-            return tempOutput
-
-        case .wud:
-            guard let java = WiiUTool.findJava(), let jar = WiiUTool.jarURL() else {
-                throw ToolRunnerError.toolNotFound("JWUDTool")
-            }
-            try await WiiUTool(javaURL: java, jarURL: jar).run(operation: .decompress(input: input, output: tempOutput),
-                                                              onOutput: onLine)
-            return tempOutput
-
-        case .wbfs:
-            let wit = WitTool(executableURL: try executable("wit"))
-            try await wit.convert(input: input, output: tempOutput, format: .wbfs, onOutput: onLine)
-            return tempOutput
-
-        case .cso, .zso:
-            let maxcso = MaxCSOTool(executableURL: try executable("maxcso"))
-            try await maxcso.compress(input: input, output: tempOutput, zso: target == .zso, onOutput: onLine)
-            return tempOutput
-
-        case .nsz, .xcz:
-            let nsz = NszTool(executableURL: try executable("nsz"), keysURL: Self.switchKeysURL())
-            var options = NszOptions()
-            options.verification = .quick
-            return try await nsz.compress(input: input, outputDir: tempDir, options: options,
-                                          onLog: { log.append($0) },
-                                          onProgress: { p, _ in if let p { relay.report(p) } })
-
-        case .wux:
-            guard let java = WiiUTool.findJava(), let jar = WiiUTool.jarURL() else {
-                throw ToolRunnerError.toolNotFound("JWUDTool")
-            }
-            try await WiiUTool(javaURL: java, jarURL: jar).run(operation: .compress(input: input, output: tempOutput),
-                                                              onOutput: onLine)
-            return tempOutput
-        }
-    }
-
-    /// Checks a finished file with the tool that understands it. Throws if it's damaged.
-    ///
-    /// Compressed output is read back in full. Unpacked output can't be checked
-    /// against anything inside itself; the unpacking tool already checked the
-    /// compressed data as it read it, so the file only has to be there.
-    private func verify(_ file: URL, target: TargetFormat, game: DetectedGame, log: LogBuffer) async throws {
-        let onLine: @Sendable (String) -> Void = { log.append($0) }
-        if target.isUncompressed && game.format != .iso {
-            guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
-            return
-        }
-        switch target {
-        case .chd:
-            try await CHDManTool(executableURL: try executable("chdman")).verify(input: file, onOutput: onLine)
-        case .binCue, .gdi, .nsp, .xci, .wud, .original3DS:
-            guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
-        case .wua:
-            try await Task.detached(priority: .userInitiated) { try WUA.verify(file) }.value
-        case .z3ds:
-            // Unpack the whole file again and compare it with the original.
-            let source = game.primaryURL
-            let matches = try await Task.detached(priority: .userInitiated) {
-                try Z3DS.decompress(input: file, output: nil) == Z3DS.crc32(of: source)
-            }.value
-            guard matches else { throw ConvertError.notVerified }
-        case .rvz, .iso:
-            try await DolphinTool(executableURL: try executable("dolphin-tool")).verify(input: file, onOutput: onLine)
-        case .wbfs:
-            try await WitTool(executableURL: try executable("wit")).verify(input: file, onOutput: onLine)
-        case .cso, .zso:
-            try await MaxCSOTool(executableURL: try executable("maxcso")).check(input: file, onOutput: onLine)
-        case .nsz, .xcz:
-            // nsz already verified the file while writing it (-Q).
-            break
-        case .wux:
-            guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
-        }
-    }
-
-    static func chdMedia(for game: DetectedGame) -> CHDManTool.DiscMedia {
-        guard game.format == .iso else { return .cd }
-        switch game.system {
-        case .psp, .gamecube, .wii, .nintendoDisc: return .dvd
-        case .ps2: return CHDManTool.detectMedia(forISO: game.primaryURL)
-        default: return .cd
-        }
     }
 
     // MARK: After the batch
