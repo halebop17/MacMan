@@ -49,6 +49,10 @@
 		A108 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = B108 /* Library.swift */; };
 		A109 /* CheckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B109 /* CheckModel.swift */; };
 		A110 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B110 /* AppServices.swift */; };
+		QLBF1 /* PreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = QLFR1 /* PreviewProvider.swift */; };
+		QLBF2 /* GameDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100 /* GameDetector.swift */; };
+		QLBF3 /* FormatCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B101 /* FormatCatalog.swift */; };
+		QLEMBED /* MacManQuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = QLPROD /* MacManQuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -95,6 +99,10 @@
 		B108 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		B109 /* CheckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckModel.swift; sourceTree = "<group>"; };
 		B110 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
+		QLFR1 /* PreviewProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewProvider.swift; sourceTree = "<group>"; };
+		QLFR2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		QLFR3 /* MacManQuickLook.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacManQuickLook.entitlements; sourceTree = "<group>"; };
+		QLPROD /* MacManQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacManQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -102,6 +110,7 @@
 			isa = PBXGroup;
 			children = (
 				SRCGROUP /* MacMan */,
+				QLGROUP /* MacManQuickLook */,
 				PRODGROUP /* Products */,
 			);
 			sourceTree = "<group>";
@@ -110,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				PROD1 /* MacMan.app */,
+				QLPROD /* MacManQuickLook.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -195,6 +205,16 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		QLGROUP /* MacManQuickLook */ = {
+			isa = PBXGroup;
+			children = (
+				QLFR1 /* PreviewProvider.swift */,
+				QLFR2 /* Info.plist */,
+				QLFR3 /* MacManQuickLook.entitlements */,
+			);
+			path = MacManQuickLook;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -205,13 +225,31 @@
 				SOURCESPHASE /* Sources */,
 				FRAMEWORKSPHASE /* Frameworks */,
 				RESOURCESPHASE /* Resources */,
+				EMBEDEXT /* Embed Foundation Extensions */,
 			);
 			buildRules = ();
-			dependencies = ();
+			dependencies = (
+				QLDEP /* PBXTargetDependency */,
+			);
 			name = MacMan;
 			productName = MacMan;
 			productReference = PROD1 /* MacMan.app */;
 			productType = "com.apple.product-type.application";
+		};
+		QLTARGET /* MacManQuickLook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = QLCONFIGLIST;
+			buildPhases = (
+				QLSOURCES /* Sources */,
+				QLFRAMEWORKS /* Frameworks */,
+				QLRESOURCES /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = MacManQuickLook;
+			productName = MacManQuickLook;
+			productReference = QLPROD /* MacManQuickLook.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -237,9 +275,41 @@
 			productRefGroup = PRODGROUP;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (TARGET1);
+			targets = (TARGET1, QLTARGET);
 		};
 /* End PBXProject section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		EMBEDEXT /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				QLEMBED /* MacManQuickLook.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		QLPROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = PROJECT /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = QLTARGET;
+			remoteInfo = MacManQuickLook;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		QLDEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = QLTARGET /* MacManQuickLook */;
+			targetProxy = QLPROXY /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXSourcesBuildPhase section */
 		SOURCESPHASE /* Sources */ = {
@@ -289,10 +359,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		QLSOURCES /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				QLBF1 /* PreviewProvider.swift in Sources */,
+				QLBF2 /* GameDetector.swift in Sources */,
+				QLBF3 /* FormatCatalog.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		FRAMEWORKSPHASE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		QLFRAMEWORKS /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = ();
@@ -308,6 +394,12 @@
 				A017 /* Binaries in Resources */,
 				A029 /* Assets.xcassets in Resources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		QLRESOURCES /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -400,6 +492,52 @@
 			};
 			name = Release;
 		};
+		QLCFGDEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacManQuickLook/MacManQuickLook.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacManQuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks");
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		QLCFGRELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = MacManQuickLook/MacManQuickLook.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacManQuickLook/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks");
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -417,6 +555,15 @@
 			buildConfigurations = (
 				CONFIG_DEBUG_PROJECT /* Debug */,
 				CONFIG_RELEASE_PROJECT /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		QLCONFIGLIST /* Build configuration list for PBXNativeTarget "MacManQuickLook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				QLCFGDEBUG /* Debug */,
+				QLCFGRELEASE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

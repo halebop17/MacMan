@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>QLIsDataBasedPreview</key>
+			<true/>
+			<key>QLSupportsSearchableItems</key>
+			<false/>
+			<key>QLSupportedContentTypes</key>
+			<array>
+				<string>com.macman.chd</string>
+				<string>com.macman.rvz</string>
+				<string>com.macman.gcz</string>
+				<string>com.macman.wia</string>
+				<string>com.macman.wbfs</string>
+				<string>com.macman.cso</string>
+				<string>com.macman.zso</string>
+				<string>com.macman.nsp</string>
+				<string>com.macman.xci</string>
+				<string>com.macman.nsz</string>
+				<string>com.macman.xcz</string>
+				<string>com.macman.wud</string>
+				<string>com.macman.wux</string>
+				<string>com.macman.wua</string>
+				<string>com.macman.gdi</string>
+			</array>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.quicklook.preview</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).PreviewProvider</string>
+	</dict>
+</dict>
+</plist>
