@@ -311,3 +311,11 @@ The Tool Status view shows which helper binaries are installed and available. If
 - **wit** (Wiimms ISO Tools) — download a prebuilt binary from [wit.wiimm.de](https://wit.wiimm.de/download.html)
 
 After copying the binary, return to MacMan and the Tool Status view will reflect the install on the next refresh (or relaunch the app).
+
+---
+
+## License
+
+MacMan is open source under the [MIT License](LICENSE).
+
+MacMan bundles a few helper tools (`wit`, `ecm`/`unecm`, `maxcso`) that keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All other tools are installed separately and are not part of MacMan.
