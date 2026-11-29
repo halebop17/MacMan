@@ -33,3 +33,6 @@ dmg/
 
 # Local Claude Code instructions (not published)
 CLAUDE.md
+
+# Built DMGs (kept locally, never committed)
+release/
