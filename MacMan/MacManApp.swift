@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct MacManApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var router = AppRouter()
     @StateObject private var detector: ToolDetector
     @StateObject private var engine: ConvertEngine
     @StateObject private var check: CheckModel
@@ -11,8 +13,12 @@ struct MacManApp: App {
         TempRegistry.cleanUpLeftovers()
         let detector = ToolDetector()
         _detector = StateObject(wrappedValue: detector)
-        _engine = StateObject(wrappedValue: ConvertEngine(detector: detector))
-        _check = StateObject(wrappedValue: CheckModel(detector: detector))
+        let engine = ConvertEngine(detector: detector)
+        _engine = StateObject(wrappedValue: engine)
+        let check = CheckModel(detector: detector)
+        _check = StateObject(wrappedValue: check)
+        AppDelegate.engine = engine
+        AppDelegate.check = check
     }
 
     var body: some Scene {
@@ -21,6 +27,8 @@ struct MacManApp: App {
                 .environmentObject(detector)
                 .environmentObject(engine)
                 .environmentObject(check)
+                .environmentObject(router)
+                .onAppear { AppDelegate.router = router }
                 .frame(minWidth: 900, minHeight: 600)
         }
         .windowStyle(.titleBar)

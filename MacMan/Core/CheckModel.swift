@@ -23,6 +23,8 @@ final class CheckModel: ObservableObject {
 
     let detector: ToolDetector
     private var task: Task<Void, Never>?
+    /// Files handed over (from Finder) before the library finished loading.
+    private var pending: [URL]?
 
     init(detector: ToolDetector) {
         self.detector = detector
@@ -39,6 +41,10 @@ final class CheckModel: ObservableObject {
                 }.value
                 library = lib
                 libraryState = lib.dats.isEmpty ? .empty : .ready
+                if let urls = pending, !lib.dats.isEmpty {
+                    pending = nil
+                    check(urls)
+                }
             } catch {
                 libraryState = .failed(error.localizedDescription)
             }
@@ -95,6 +101,16 @@ final class CheckModel: ObservableObject {
             missing = LibraryChecker.missing(results: collected, library: library)
             HashCache.shared.save()
             isChecking = false
+        }
+    }
+
+    /// Checks the files as soon as the DAT library is loaded.
+    func checkWhenReady(_ urls: [URL]) {
+        if library != nil, libraryState == .ready {
+            check(urls)
+        } else {
+            pending = urls
+            if library == nil { loadLibrary() }
         }
     }
 

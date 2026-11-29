@@ -40,12 +40,12 @@ enum Destination: Hashable {
 struct ContentView: View {
     @EnvironmentObject private var detector: ToolDetector
     @EnvironmentObject private var engine: ConvertEngine
-    @State private var selection: Destination? = .convert
+    @EnvironmentObject private var router: AppRouter
     @AppStorage("sidebar.advancedExpanded") private var advancedExpanded = false
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: $router.selection) {
                 Label("Convert", systemImage: "arrow.left.arrow.right")
                     .badge(engine.items.count)
                     .tag(Destination.convert)
@@ -85,7 +85,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detail: some View {
-        switch selection ?? .convert {
+        switch router.selection ?? .convert {
         case .convert:
             ConvertView()
         case .check:

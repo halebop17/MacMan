@@ -48,6 +48,7 @@
 		A107 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B107 /* SettingsView.swift */; };
 		A108 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = B108 /* Library.swift */; };
 		A109 /* CheckModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B109 /* CheckModel.swift */; };
+		A110 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B110 /* AppServices.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -93,6 +94,7 @@
 		B107 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B108 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		B109 /* CheckModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckModel.swift; sourceTree = "<group>"; };
+		B110 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -128,6 +130,7 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B110 /* AppServices.swift */,
 				B109 /* CheckModel.swift */,
 				B108 /* Library.swift */,
 				B104 /* ConvertEngine.swift */,
@@ -243,6 +246,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A110 /* AppServices.swift in Sources */,
 				A109 /* CheckModel.swift in Sources */,
 				A108 /* Library.swift in Sources */,
 				A107 /* SettingsView.swift in Sources */,
@@ -319,6 +323,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacMan/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -341,6 +346,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacMan/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableDescription = "Mac ROM Converter";
 				INFOPLIST_KEY_CFBundleDisplayName = MacMan;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
