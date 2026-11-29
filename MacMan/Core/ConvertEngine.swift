@@ -11,6 +11,8 @@ struct ConvertItem: Identifiable {
     var outputURL: URL?
     var outputBytes: Int64?
     var originalsTrashed = false
+    /// Found when the game was added, e.g. "encrypted"; the row can't convert.
+    var fileProblem: String?
 
     enum Status: Equatable {
         /// In the list, not started.
@@ -120,7 +122,8 @@ final class ConvertEngine: ObservableObject {
                 .filter { !existing.contains($0.primaryURL.standardizedFileURL) }
                 .map { game in
                     ConvertItem(game: game, options: FormatCatalog.options(for: game),
-                                target: FormatCatalog.preferredTarget(for: game))
+                                target: FormatCatalog.preferredTarget(for: game),
+                                fileProblem: FormatCatalog.fileProblem(game))
                 }
             items += newItems
             phase = items.isEmpty ? .empty : .ready
@@ -165,6 +168,7 @@ final class ConvertEngine: ObservableObject {
     // MARK: Readiness
 
     func blocker(for item: ConvertItem) -> Blocker? {
+        if let problem = item.fileProblem { return .notConvertible(problem) }
         guard let target = item.target else {
             if FormatCatalog.keepsByDefault(item.game) && !item.options.isEmpty {
                 return .notConvertible("Already in the best format")
@@ -273,7 +277,8 @@ final class ConvertEngine: ObservableObject {
 
         let original = game.sourceArchive ?? game.primaryURL
         let destDir = settings.outputFolder ?? original.deletingLastPathComponent()
-        var output = destDir.appendingPathComponent(game.name).appendingPathExtension(target.fileExtension)
+        var output = destDir.appendingPathComponent(game.name)
+            .appendingPathExtension(FormatCatalog.outputExtension(target, for: game))
 
         // 1. Existing output: follow the conflict policy.
         if fm.fileExists(atPath: output.path) {
@@ -439,6 +444,19 @@ final class ConvertEngine: ObservableObject {
                                             onLog: { log.append($0) },
                                             onProgress: { p, _ in if let p { relay.report(p) } })
 
+        case .z3ds:
+            guard let kind = Z3DS.kind(of: input) else { throw Z3DS.Z3DSError.notA3DSFile }
+            try await Task.detached(priority: .userInitiated) {
+                try Z3DS.compress(input: input, output: tempOutput, kind: kind) { relay.report($0) }
+            }.value
+            return tempOutput
+
+        case .original3DS:
+            try await Task.detached(priority: .userInitiated) {
+                try Z3DS.decompress(input: input, output: tempOutput) { relay.report($0) }
+            }.value
+            return tempOutput
+
         case .wud:
             guard let java = WiiUTool.findJava(), let jar = WiiUTool.jarURL() else {
                 throw ToolRunnerError.toolNotFound("JWUDTool")
@@ -489,8 +507,15 @@ final class ConvertEngine: ObservableObject {
         switch target {
         case .chd:
             try await CHDManTool(executableURL: try executable("chdman")).verify(input: file, onOutput: onLine)
-        case .binCue, .gdi, .nsp, .xci, .wud:
+        case .binCue, .gdi, .nsp, .xci, .wud, .original3DS:
             guard GameDetector.fileSize(file) > 0 else { throw ConvertError.notVerified }
+        case .z3ds:
+            // Unpack the whole file again and compare it with the original.
+            let source = game.primaryURL
+            let matches = try await Task.detached(priority: .userInitiated) {
+                try Z3DS.decompress(input: file, output: nil) == Z3DS.crc32(of: source)
+            }.value
+            guard matches else { throw ConvertError.notVerified }
         case .rvz, .iso:
             try await DolphinTool(executableURL: try executable("dolphin-tool")).verify(input: file, onOutput: onLine)
         case .wbfs:

@@ -82,6 +82,8 @@ enum SourceFormat: String, Codable {
     case wud, wux, wua
     case nsp, xci, nsz, xcz
     case threeDS
+    /// Azahar's compressed 3DS container (.zcci, .zcia, .z3dsx, .zcxi).
+    case z3ds
     case cartridge
 
     var label: String {
@@ -89,6 +91,7 @@ enum SourceFormat: String, Codable {
         case .binCue: return "BIN/CUE"
         case .gdi: return "GDI"
         case .threeDS: return "3DS"
+        case .z3ds: return "Z3DS"
         case .cartridge: return "ROM"
         default: return rawValue.uppercased()
         }
@@ -238,7 +241,8 @@ enum GameDetector {
         case "xci": format = .xci; system = .nintendoSwitch
         case "nsz": format = .nsz; system = .nintendoSwitch
         case "xcz": format = .xcz; system = .nintendoSwitch
-        case "3ds", "cia", "cci", "cxi": format = .threeDS; system = .n3ds
+        case "3ds", "cia", "cci", "cxi", "3dsx": format = .threeDS; system = .n3ds
+        case "zcci", "zcia", "z3dsx", "zcxi": format = .z3ds; system = .n3ds
         default:
             guard cartridgeExtensions.contains(ext) else { return nil }
             format = .cartridge

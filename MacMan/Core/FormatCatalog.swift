@@ -3,13 +3,17 @@ import Foundation
 /// A format MacMan can turn a game into from the Convert screen.
 enum TargetFormat: String, Codable, CaseIterable {
     // Compress
-    case chd, rvz, wbfs, cso, zso, nsz, xcz, wux
+    case chd, rvz, wbfs, cso, zso, nsz, xcz, wux, z3ds
     // Uncompressed / original formats (also used to unpack compressed files)
     case iso, binCue, gdi, nsp, xci, wud
+    /// A Z3DS file unpacked back to its original .cci / .cia / .cxi / .3dsx.
+    case original3DS
 
     var label: String {
         switch self {
         case .binCue: return "BIN/CUE"
+        case .z3ds: return "Z3DS"
+        case .original3DS: return "3DS"
         default: return rawValue.uppercased()
         }
     }
@@ -25,7 +29,7 @@ enum TargetFormat: String, Codable, CaseIterable {
     /// True for formats that are an uncompressed or original form of a game.
     var isUncompressed: Bool {
         switch self {
-        case .iso, .binCue, .gdi, .nsp, .xci, .wud: return true
+        case .iso, .binCue, .gdi, .nsp, .xci, .wud, .original3DS: return true
         default: return false
         }
     }
@@ -38,7 +42,8 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .cso: return "for a real PSP"
         case .zso: return "for a real PS2 (OPL)"
         case .nsz, .xcz, .wux: return "compressed"
-        case .iso, .binCue, .gdi, .nsp, .xci, .wud: return "uncompressed"
+        case .z3ds: return "for Azahar"
+        case .iso, .binCue, .gdi, .nsp, .xci, .wud, .original3DS: return "uncompressed"
         }
     }
 
@@ -69,6 +74,10 @@ enum TargetFormat: String, Codable, CaseIterable {
             return "A compressed Wii U disc image that Cemu can read."
         case .wud:
             return "The original, uncompressed Wii U disc image."
+        case .z3ds:
+            return "Azahar's compressed 3DS format. Same game, less space, and it plays directly. Works only with decrypted games."
+        case .original3DS:
+            return "The original, uncompressed 3DS game file."
         }
     }
 
@@ -81,6 +90,7 @@ enum TargetFormat: String, Codable, CaseIterable {
         case .zso: return "Open PS2 Loader"
         case .nsz, .xcz: return "Switch installers that read NSZ"
         case .wux: return "Cemu"
+        case .z3ds: return "Azahar 2123 and newer"
         default: return nil
         }
     }
@@ -117,6 +127,8 @@ enum FormatCatalog {
             return [.xcz]
         case (.wiiU, .wud):
             return [.wux]
+        case (.n3ds, .threeDS):
+            return [.z3ds]
 
         // Already compressed: keep by default, but unpacking is on offer.
         case (.dreamcast, .chd):
@@ -135,6 +147,8 @@ enum FormatCatalog {
             return [.xci]
         case (_, .wux):
             return [.wud]
+        case (_, .z3ds):
+            return [.original3DS]
         default:
             return []
         }
@@ -144,9 +158,34 @@ enum FormatCatalog {
     /// menu still offers the other formats.
     static func keepsByDefault(_ game: DetectedGame) -> Bool {
         switch game.format {
-        case .chd, .rvz, .cso, .zso, .nsz, .xcz, .wux: return true
+        case .chd, .rvz, .cso, .zso, .nsz, .xcz, .wux, .z3ds: return true
         default: return false
         }
+    }
+
+    /// Extension of the output file. Z3DS keeps track of what the original was.
+    static func outputExtension(_ target: TargetFormat, for game: DetectedGame) -> String {
+        switch target {
+        case .z3ds:
+            return Z3DS.kind(of: game.primaryURL)?.compressedExtension ?? "zcci"
+        case .original3DS:
+            return Z3DS.header(of: game.primaryURL)?.kind.plainExtension ?? "cci"
+        default:
+            return target.fileExtension
+        }
+    }
+
+    /// A reason a game can't be converted that only reading the file reveals
+    /// (an encrypted 3DS dump). Checked once when the game is added.
+    static func fileProblem(_ game: DetectedGame) -> String? {
+        guard game.format == .threeDS else { return nil }
+        guard let kind = Z3DS.kind(of: game.primaryURL) else {
+            return "This doesn't look like a 3DS game file"
+        }
+        if Z3DS.isEncrypted(game.primaryURL, kind: kind) {
+            return "Encrypted. Compressing needs a decrypted 3DS game"
+        }
+        return nil
     }
 
     /// The tool that does the job. Unpacking uses the tool that understands the source.
@@ -158,6 +197,7 @@ enum FormatCatalog {
         case .cso, .zso: return "maxcso"
         case .nsz, .xcz, .nsp, .xci: return "nsz"
         case .wux, .wud: return "jwudtool"
+        case .z3ds, .original3DS: return "builtin"
         case .iso:
             switch game.format {
             case .chd: return "chdman"
@@ -174,8 +214,6 @@ enum FormatCatalog {
             return "Already in the best format"
         case .cartridge:
             return "Cartridge games are already small. Nothing to do"
-        case .threeDS:
-            return "3DS compression comes in a later update"
         case .bin:
             return "Drop this together with its .cue file"
         case .ecm:
@@ -235,6 +273,8 @@ enum FormatCatalog {
         case .zso: return 0.85
         case .nsz, .xcz: return 0.75
         case .wux: return 0.45
+        case .z3ds: return 0.65
+        case .original3DS: return 1.5
         case .iso:
             switch game.format {
             case .chd: return 1.4

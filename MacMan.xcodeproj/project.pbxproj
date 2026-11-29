@@ -51,8 +51,34 @@
 		A110 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B110 /* AppServices.swift */; };
 		QLBF1 /* PreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = QLFR1 /* PreviewProvider.swift */; };
 		QLBF2 /* GameDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100 /* GameDetector.swift */; };
-		QLBF3 /* FormatCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B101 /* FormatCatalog.swift */; };
 		QLEMBED /* MacManQuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = QLPROD /* MacManQuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ZSTDBF00 /* debug.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR00 /* debug.c */; };
+		ZSTDBF01 /* entropy_common.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR01 /* entropy_common.c */; };
+		ZSTDBF02 /* error_private.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR02 /* error_private.c */; };
+		ZSTDBF03 /* fse_decompress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR03 /* fse_decompress.c */; };
+		ZSTDBF04 /* pool.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR04 /* pool.c */; };
+		ZSTDBF05 /* threading.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR05 /* threading.c */; };
+		ZSTDBF06 /* xxhash.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR06 /* xxhash.c */; };
+		ZSTDBF07 /* zstd_common.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR07 /* zstd_common.c */; };
+		ZSTDBF08 /* fse_compress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR08 /* fse_compress.c */; };
+		ZSTDBF09 /* hist.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR09 /* hist.c */; };
+		ZSTDBF10 /* huf_compress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR10 /* huf_compress.c */; };
+		ZSTDBF11 /* zstd_compress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR11 /* zstd_compress.c */; };
+		ZSTDBF12 /* zstd_compress_literals.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR12 /* zstd_compress_literals.c */; };
+		ZSTDBF13 /* zstd_compress_sequences.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR13 /* zstd_compress_sequences.c */; };
+		ZSTDBF14 /* zstd_compress_superblock.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR14 /* zstd_compress_superblock.c */; };
+		ZSTDBF15 /* zstd_double_fast.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR15 /* zstd_double_fast.c */; };
+		ZSTDBF16 /* zstd_fast.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR16 /* zstd_fast.c */; };
+		ZSTDBF17 /* zstd_lazy.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR17 /* zstd_lazy.c */; };
+		ZSTDBF18 /* zstd_ldm.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR18 /* zstd_ldm.c */; };
+		ZSTDBF19 /* zstd_opt.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR19 /* zstd_opt.c */; };
+		ZSTDBF20 /* zstd_preSplit.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR20 /* zstd_preSplit.c */; };
+		ZSTDBF21 /* zstdmt_compress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR21 /* zstdmt_compress.c */; };
+		ZSTDBF22 /* huf_decompress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR22 /* huf_decompress.c */; };
+		ZSTDBF23 /* zstd_ddict.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR23 /* zstd_ddict.c */; };
+		ZSTDBF24 /* zstd_decompress.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR24 /* zstd_decompress.c */; };
+		ZSTDBF25 /* zstd_decompress_block.c in Sources */ = {isa = PBXBuildFile; fileRef = ZSTDFR25 /* zstd_decompress_block.c */; };
+		A111 /* Z3DS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B111 /* Z3DS.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -103,6 +129,34 @@
 		QLFR2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		QLFR3 /* MacManQuickLook.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacManQuickLook.entitlements; sourceTree = "<group>"; };
 		QLPROD /* MacManQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacManQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ZSTDFR00 /* debug.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/debug.c; sourceTree = "<group>"; };
+		ZSTDFR01 /* entropy_common.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/entropy_common.c; sourceTree = "<group>"; };
+		ZSTDFR02 /* error_private.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/error_private.c; sourceTree = "<group>"; };
+		ZSTDFR03 /* fse_decompress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/fse_decompress.c; sourceTree = "<group>"; };
+		ZSTDFR04 /* pool.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/pool.c; sourceTree = "<group>"; };
+		ZSTDFR05 /* threading.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/threading.c; sourceTree = "<group>"; };
+		ZSTDFR06 /* xxhash.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/xxhash.c; sourceTree = "<group>"; };
+		ZSTDFR07 /* zstd_common.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = common/zstd_common.c; sourceTree = "<group>"; };
+		ZSTDFR08 /* fse_compress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/fse_compress.c; sourceTree = "<group>"; };
+		ZSTDFR09 /* hist.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/hist.c; sourceTree = "<group>"; };
+		ZSTDFR10 /* huf_compress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/huf_compress.c; sourceTree = "<group>"; };
+		ZSTDFR11 /* zstd_compress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_compress.c; sourceTree = "<group>"; };
+		ZSTDFR12 /* zstd_compress_literals.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_compress_literals.c; sourceTree = "<group>"; };
+		ZSTDFR13 /* zstd_compress_sequences.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_compress_sequences.c; sourceTree = "<group>"; };
+		ZSTDFR14 /* zstd_compress_superblock.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_compress_superblock.c; sourceTree = "<group>"; };
+		ZSTDFR15 /* zstd_double_fast.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_double_fast.c; sourceTree = "<group>"; };
+		ZSTDFR16 /* zstd_fast.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_fast.c; sourceTree = "<group>"; };
+		ZSTDFR17 /* zstd_lazy.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_lazy.c; sourceTree = "<group>"; };
+		ZSTDFR18 /* zstd_ldm.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_ldm.c; sourceTree = "<group>"; };
+		ZSTDFR19 /* zstd_opt.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_opt.c; sourceTree = "<group>"; };
+		ZSTDFR20 /* zstd_preSplit.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstd_preSplit.c; sourceTree = "<group>"; };
+		ZSTDFR21 /* zstdmt_compress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = compress/zstdmt_compress.c; sourceTree = "<group>"; };
+		ZSTDFR22 /* huf_decompress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decompress/huf_decompress.c; sourceTree = "<group>"; };
+		ZSTDFR23 /* zstd_ddict.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decompress/zstd_ddict.c; sourceTree = "<group>"; };
+		ZSTDFR24 /* zstd_decompress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decompress/zstd_decompress.c; sourceTree = "<group>"; };
+		ZSTDFR25 /* zstd_decompress_block.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = decompress/zstd_decompress_block.c; sourceTree = "<group>"; };
+		BRIDGEFR /* MacMan-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MacMan-Bridging-Header.h"; sourceTree = "<group>"; };
+		B111 /* Z3DS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Z3DS.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -128,6 +182,8 @@
 			isa = PBXGroup;
 			children = (
 				B001 /* MacManApp.swift */,
+				BRIDGEFR /* MacMan-Bridging-Header.h */,
+				ZSTDGROUP /* zstd */,
 				COREGROUP /* Core */,
 				TOOLSGROUP /* Tools */,
 				VIEWSGROUP /* Views */,
@@ -140,6 +196,7 @@
 		COREGROUP /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				B111 /* Z3DS.swift */,
 				B110 /* AppServices.swift */,
 				B109 /* CheckModel.swift */,
 				B108 /* Library.swift */,
@@ -213,6 +270,40 @@
 				QLFR3 /* MacManQuickLook.entitlements */,
 			);
 			path = MacManQuickLook;
+			sourceTree = "<group>";
+		};
+		ZSTDGROUP /* zstd */ = {
+			isa = PBXGroup;
+			children = (
+				ZSTDFR00 /* debug.c */,
+				ZSTDFR01 /* entropy_common.c */,
+				ZSTDFR02 /* error_private.c */,
+				ZSTDFR03 /* fse_decompress.c */,
+				ZSTDFR04 /* pool.c */,
+				ZSTDFR05 /* threading.c */,
+				ZSTDFR06 /* xxhash.c */,
+				ZSTDFR07 /* zstd_common.c */,
+				ZSTDFR08 /* fse_compress.c */,
+				ZSTDFR09 /* hist.c */,
+				ZSTDFR10 /* huf_compress.c */,
+				ZSTDFR11 /* zstd_compress.c */,
+				ZSTDFR12 /* zstd_compress_literals.c */,
+				ZSTDFR13 /* zstd_compress_sequences.c */,
+				ZSTDFR14 /* zstd_compress_superblock.c */,
+				ZSTDFR15 /* zstd_double_fast.c */,
+				ZSTDFR16 /* zstd_fast.c */,
+				ZSTDFR17 /* zstd_lazy.c */,
+				ZSTDFR18 /* zstd_ldm.c */,
+				ZSTDFR19 /* zstd_opt.c */,
+				ZSTDFR20 /* zstd_preSplit.c */,
+				ZSTDFR21 /* zstdmt_compress.c */,
+				ZSTDFR22 /* huf_decompress.c */,
+				ZSTDFR23 /* zstd_ddict.c */,
+				ZSTDFR24 /* zstd_decompress.c */,
+				ZSTDFR25 /* zstd_decompress_block.c */,
+			);
+			name = zstd;
+			path = Vendor/zstd;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -316,6 +407,33 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A111 /* Z3DS.swift in Sources */,
+				ZSTDBF00 /* debug.c in Sources */,
+				ZSTDBF01 /* entropy_common.c in Sources */,
+				ZSTDBF02 /* error_private.c in Sources */,
+				ZSTDBF03 /* fse_decompress.c in Sources */,
+				ZSTDBF04 /* pool.c in Sources */,
+				ZSTDBF05 /* threading.c in Sources */,
+				ZSTDBF06 /* xxhash.c in Sources */,
+				ZSTDBF07 /* zstd_common.c in Sources */,
+				ZSTDBF08 /* fse_compress.c in Sources */,
+				ZSTDBF09 /* hist.c in Sources */,
+				ZSTDBF10 /* huf_compress.c in Sources */,
+				ZSTDBF11 /* zstd_compress.c in Sources */,
+				ZSTDBF12 /* zstd_compress_literals.c in Sources */,
+				ZSTDBF13 /* zstd_compress_sequences.c in Sources */,
+				ZSTDBF14 /* zstd_compress_superblock.c in Sources */,
+				ZSTDBF15 /* zstd_double_fast.c in Sources */,
+				ZSTDBF16 /* zstd_fast.c in Sources */,
+				ZSTDBF17 /* zstd_lazy.c in Sources */,
+				ZSTDBF18 /* zstd_ldm.c in Sources */,
+				ZSTDBF19 /* zstd_opt.c in Sources */,
+				ZSTDBF20 /* zstd_preSplit.c in Sources */,
+				ZSTDBF21 /* zstdmt_compress.c in Sources */,
+				ZSTDBF22 /* huf_decompress.c in Sources */,
+				ZSTDBF23 /* zstd_ddict.c in Sources */,
+				ZSTDBF24 /* zstd_decompress.c in Sources */,
+				ZSTDBF25 /* zstd_decompress_block.c in Sources */,
 				A110 /* AppServices.swift in Sources */,
 				A109 /* CheckModel.swift in Sources */,
 				A108 /* Library.swift in Sources */,
@@ -365,7 +483,6 @@
 			files = (
 				QLBF1 /* PreviewProvider.swift in Sources */,
 				QLBF2 /* GameDetector.swift in Sources */,
-				QLBF3 /* FormatCatalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -421,6 +538,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
+				SWIFT_OBJC_BRIDGING_HEADER = "MacMan/MacMan-Bridging-Header.h";
+				GCC_PREPROCESSOR_DEFINITIONS = ("ZSTD_DISABLE_ASM=1", "$(inherited)");
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -444,6 +563,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.macman.app;
+				SWIFT_OBJC_BRIDGING_HEADER = "MacMan/MacMan-Bridging-Header.h";
+				GCC_PREPROCESSOR_DEFINITIONS = ("ZSTD_DISABLE_ASM=1", "$(inherited)");
 				PRODUCT_NAME = MacMan;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

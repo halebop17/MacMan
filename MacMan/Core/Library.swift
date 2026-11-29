@@ -317,7 +317,7 @@ enum ContainerHasher {
                 result = try await dolphinPieces(primary, tools: tools)
             case .cso, .zso:
                 result = try await csoPieces(primary, tools: tools)
-            case .nsz, .xcz, .wux, .wua, .ecm:
+            case .nsz, .xcz, .wux, .wua, .ecm, .z3ds:
                 result = nil
             case .cartridge:
                 var piece = try PieceHasher.hash(primary)
