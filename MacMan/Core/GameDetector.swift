@@ -6,6 +6,7 @@ import Foundation
 enum GameSystem: String, Codable, CaseIterable {
     case ps1, ps2, psp
     case saturn, segaCD, dreamcast
+    case neoGeoCD, threeDO, pcEngineCD, cdi
     /// A CD-based game MacMan can't pin to one system (PC Engine CD, 3DO, …).
     /// It still converts to CHD; only the badge is generic.
     case cdGeneric
@@ -30,6 +31,10 @@ enum GameSystem: String, Codable, CaseIterable {
         case .saturn: return "Saturn"
         case .segaCD: return "Sega CD"
         case .dreamcast: return "DC"
+        case .neoGeoCD: return "NGCD"
+        case .threeDO: return "3DO"
+        case .pcEngineCD: return "PCE CD"
+        case .cdi: return "CD-i"
         case .cdGeneric: return "CD"
         case .dvdGeneric: return "DVD"
         case .gamecube: return "GC"
@@ -52,6 +57,10 @@ enum GameSystem: String, Codable, CaseIterable {
         case .saturn: return "Saturn"
         case .segaCD: return "Sega CD"
         case .dreamcast: return "Dreamcast"
+        case .neoGeoCD: return "Neo Geo CD"
+        case .threeDO: return "3DO"
+        case .pcEngineCD: return "PC Engine CD"
+        case .cdi: return "CD-i"
         case .cdGeneric: return "CD game"
         case .dvdGeneric: return "DVD game"
         case .gamecube: return "GameCube"
@@ -69,7 +78,7 @@ enum GameSystem: String, Codable, CaseIterable {
     /// Systems whose multi-disc games get an .m3u playlist.
     var usesPlaylists: Bool {
         switch self {
-        case .ps1, .ps2, .saturn, .segaCD, .dreamcast, .cdGeneric: return true
+        case .ps1, .ps2, .saturn, .segaCD, .dreamcast, .cdGeneric, .neoGeoCD, .threeDO, .pcEngineCD, .cdi: return true
         default: return false
         }
     }
@@ -134,6 +143,7 @@ enum GameDetector {
         "nes", "fds", "unf", "sfc", "smc", "n64", "z64", "v64", "gb", "gbc", "gba", "nds",
         "md", "gen", "smd", "sms", "gg", "32x", "pce", "sgx", "a26", "a52", "a78", "lnx",
         "ws", "wsc", "ngp", "ngc", "vb", "col", "int", "min", "pok",
+        "a52", "j64", "jag", "vec", "sg", "mx1", "mx2", "d64", "t64", "crt", "sv",
     ]
 
     /// Finds every game in the given files and folders. Folders are searched
@@ -223,7 +233,9 @@ enum GameDetector {
             guard let first = tracks.first else { return nil }
             members += tracks
             format = .binCue
-            system = DiscProbe.probeRawTrack(first)
+            // Probe the first data track: PC Engine CD games start with an audio track.
+            let data = CueSheet.firstDataTrack(cue: file).flatMap { t in tracks.first { $0 == t } } ?? first
+            system = DiscProbe.probeRawTrack(data)
         case "gdi":
             members += (sheetTracks ?? []).filter { FileManager.default.fileExists(atPath: $0.path) }
             format = .gdi
@@ -365,6 +377,23 @@ enum CueSheet {
         return files
     }
 
+    /// The file holding the first non-audio track, if the sheet says which.
+    static func firstDataTrack(cue: URL) -> URL? {
+        guard let text = readText(cue) else { return nil }
+        let dir = cue.deletingLastPathComponent()
+        var currentFile: URL?
+        for raw in text.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            let upper = line.uppercased()
+            if upper.hasPrefix("FILE "), let first = line.firstIndex(of: "\""), let last = line.lastIndex(of: "\""), first < last {
+                currentFile = dir.appendingPathComponent(String(line[line.index(after: first)..<last]))
+            } else if upper.hasPrefix("TRACK "), !upper.contains("AUDIO"), let file = currentFile {
+                return file
+            }
+        }
+        return nil
+    }
+
     static func readText(_ url: URL) -> String? {
         guard let data = try? Data(contentsOf: url), data.count < 1_000_000 else { return nil }
         return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
@@ -481,6 +510,20 @@ enum DiscProbe {
             if text.hasPrefix("SEGADISCSYSTEM") || text.hasPrefix("SEGABOOTDISC") { return .segaCD }
             if text.hasPrefix("SEGA SEGAKATANA") { return .dreamcast }
         }
+        // 3DO: an Opera file system label (record type 1, five 0x5A sync bytes, version 1).
+        if let label = sector(handle, lba: 0, layout: layout, count: 7), label == [0x01, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A, 0x01] {
+            return .threeDO
+        }
+        // PC Engine CD: the boot sector names the system.
+        if let boot = sector(handle, lba: 1, layout: layout, count: 2048),
+           String(decoding: boot, as: UTF8.self).contains("PC Engine CD-ROM SYSTEM") {
+            return .pcEngineCD
+        }
+        // CD-i: its disc label at sector 16 says "CD-I " instead of ISO 9660's "CD001".
+        if let label = sector(handle, lba: 16, layout: layout, count: 6), label.count == 6,
+           label[1..<6].elementsEqual(Array("CD-I ".utf8)) {
+            return .cdi
+        }
 
         // ISO 9660 primary volume descriptor at sector 16.
         guard let pvd = sector(handle, lba: 16, layout: layout, count: 2048), pvd.count == 2048,
@@ -489,14 +532,17 @@ enum DiscProbe {
 
         if systemID == "PSP GAME" { return .psp }
         if systemID == "PLAYSTATION" {
-            let cnf = systemCNF(handle, pvd: pvd, layout: layout) ?? ""
+            let cnf = rootFile(handle, pvd: pvd, layout: layout, named: "SYSTEM.CNF") ?? ""
             return cnf.contains("BOOT2") ? .ps2 : .ps1
         }
+        // Neo Geo CD discs boot from IPL.TXT in the root folder.
+        if rootFile(handle, pvd: pvd, layout: layout, named: "IPL.TXT") != nil { return .neoGeoCD }
         return nil
     }
 
-    /// SYSTEM.CNF from the root directory: `BOOT2` means PS2, `BOOT` means PS1.
-    private static func systemCNF(_ handle: FileHandle, pvd: [UInt8], layout: Layout) -> String? {
+    /// The first sector of a file in the root directory (SYSTEM.CNF says PS1 or
+    /// PS2; IPL.TXT marks a Neo Geo CD).
+    private static func rootFile(_ handle: FileHandle, pvd: [UInt8], layout: Layout, named wanted: String) -> String? {
         // Root directory record lives at byte 156 of the PVD.
         let rootLBA = Int(le32(pvd, 156 + 2))
         let rootSize = min(Int(le32(pvd, 156 + 10)), 2048 * 4)
@@ -516,7 +562,7 @@ enum DiscProbe {
             let nameLength = Int(entries[pos + 32])
             if pos + 33 + nameLength <= entries.count {
                 let name = String(decoding: entries[(pos + 33)..<(pos + 33 + nameLength)], as: UTF8.self)
-                if name.uppercased().hasPrefix("SYSTEM.CNF") {
+                if name.uppercased().hasPrefix(wanted) {
                     let lba = Int(le32(entries, pos + 2))
                     guard let data = sector(handle, lba: lba, layout: layout, count: 2048) else { return nil }
                     return String(decoding: data, as: UTF8.self)

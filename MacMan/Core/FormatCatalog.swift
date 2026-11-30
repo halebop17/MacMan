@@ -109,7 +109,9 @@ enum FormatCatalog {
              (.saturn, .binCue), (.saturn, .iso),
              (.segaCD, .binCue), (.segaCD, .iso),
              (.cdGeneric, .binCue), (.cdGeneric, .iso),
-             (.dreamcast, .gdi), (.dreamcast, .binCue):
+             (.dreamcast, .gdi), (.dreamcast, .binCue),
+             (.neoGeoCD, .binCue), (.neoGeoCD, .iso), (.threeDO, .binCue), (.threeDO, .iso),
+             (.pcEngineCD, .binCue), (.cdi, .binCue), (.cdi, .iso):
             return [.chd]
         case (.ps2, .iso):
             return [.chd, .zso]

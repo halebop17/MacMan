@@ -156,7 +156,7 @@ struct OrganizeView: View {
                     Text("Where should the library go?").font(.title2).bold()
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 10)], spacing: 10) {
                         ForEach(drives) { drive in
-                            destinationCard(icon: "sdcard", title: drive.name,
+                            destinationCard(icon: drive.isRemovable ? "sdcard" : "externaldrive", title: drive.name,
                                             detail: "\(Bytes.string(drive.freeBytes)) free\(drive.isFAT32 ? " · FAT32" : "")",
                                             selected: organize.destination == drive.id) {
                                 organize.destination = drive.id
