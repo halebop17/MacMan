@@ -168,7 +168,7 @@ struct OrganizeView: View {
                         }
                     }
                     if organize.destinationIsFAT32 {
-                        Label("This drive uses FAT32: files over 4 GB can't be stored. Wii games are split automatically; anything else that big is left out.",
+                        Label("This drive uses FAT32: files over 4 GB can't be stored, so anything that big is left out.",
                               systemImage: "exclamationmark.triangle")
                             .font(.callout).foregroundStyle(.orange)
                     }
@@ -191,11 +191,6 @@ struct OrganizeView: View {
                                         Text(layout.detail).font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
-                                    if layout.isRealHardware {
-                                        Text("Real console").font(.caption).foregroundStyle(.secondary)
-                                            .padding(.horizontal, 8).padding(.vertical, 3)
-                                            .background(Color.primary.opacity(0.06), in: Capsule())
-                                    }
                                 }
                                 .padding(.horizontal, 14).padding(.vertical, 9)
                                 .contentShape(Rectangle())
@@ -279,7 +274,7 @@ struct OrganizeView: View {
                 }
                 HStack(spacing: 12) {
                     summaryCard(icon: "folder", label: "From", value: organize.sources.first?.lastPathComponent ?? "", detail: "\(organize.games.count) games")
-                    summaryCard(icon: organize.options.layout.isRealHardware ? "gamecontroller" : "externaldrive",
+                    summaryCard(icon: "externaldrive",
                                 label: "To", value: "\(organize.destination?.lastPathComponent ?? "") · \(organize.options.layout.title)",
                                 detail: enough ? "\(Bytes.string(free)) free · needs about \(Bytes.string(organize.plannedBytes))"
                                                : "Not enough space: needs about \(Bytes.string(organize.plannedBytes))",

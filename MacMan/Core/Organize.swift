@@ -220,32 +220,31 @@ enum Platform: String, CaseIterable, Codable {
 
 // MARK: - Layouts
 
-/// Where a frontend or device expects games, and which formats it wants.
+/// Where a frontend or device expects games.
 ///
-/// Folder names were checked against each project's own documentation on
-/// 2026-11-30 (see the source note on each table). Where a project doesn't
-/// publish a list, the table says so.
+/// Only layouts whose folder names were confirmed from the project's own files
+/// or docs are offered (checked 2026-11-30/12-01); each table names its source.
+/// Others (Analogue Pocket, ROCKNIX, EmuDeck, RetroDECK, Knulli, real-console
+/// loaders) come back once their folder names are confirmed the same way.
 enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
-    case esde, emudeck, retrodeck, batocera, rocknix, retroarch, mister, pocket, onion, spruce, minui
-    case usbLoaderGX, opl, plain
+    case esde, batocera, mister, onion, spruce, minui, plain
 
     var id: String { rawValue }
+
+    /// Presets saved with a layout that's no longer offered open as "Folders by system".
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = OrganizeLayout(rawValue: raw) ?? .plain
+    }
 
     var title: String {
         switch self {
         case .esde: return "ES-DE"
-        case .emudeck: return "EmuDeck (Steam Deck)"
-        case .retrodeck: return "RetroDECK (Steam Deck)"
-        case .batocera: return "Batocera / Knulli"
-        case .rocknix: return "ROCKNIX"
-        case .retroarch: return "RetroArch playlists"
+        case .batocera: return "Batocera"
         case .mister: return "MiSTer"
-        case .pocket: return "Analogue Pocket"
         case .onion: return "Onion OS (Miyoo Mini)"
         case .spruce: return "spruce (Miyoo A30)"
         case .minui: return "MinUI"
-        case .usbLoaderGX: return "Modded Wii (USB Loader GX / Nintendont)"
-        case .opl: return "PS2 with Open PS2 Loader"
         case .plain: return "Folders by system"
         }
     }
@@ -253,17 +252,11 @@ enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
     var detail: String {
         switch self {
         case .esde: return "ROMs/psx, ROMs/snes …"
-        case .emudeck: return "Emulation/roms/psx …"
-        case .retrodeck: return "retrodeck/roms/psx …"
         case .batocera: return "roms/psx, roms/megadrive …"
-        case .rocknix: return "roms/psx, roms/genesis …"
-        case .retroarch, .plain: return "Sony - PlayStation, Nintendo - Game Boy …"
         case .mister: return "games/PSX, games/SNES …"
-        case .pocket: return "Assets/gb/common …"
         case .onion, .spruce: return "Roms/PS, Roms/SFC …"
         case .minui: return "Roms/Sony PlayStation (PS) …"
-        case .usbLoaderGX: return "wbfs/Title [ID]/ID.wbfs, games/Title [ID]/game.iso"
-        case .opl: return "DVD/Title.zso"
+        case .plain: return "Sony - PlayStation, Nintendo - Game Boy …"
         }
     }
 
@@ -271,21 +264,15 @@ enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
     var root: String {
         switch self {
         case .esde: return "ROMs"
-        case .emudeck: return "Emulation/roms"
-        case .retrodeck: return "retrodeck/roms"
-        case .batocera, .rocknix: return "roms"
-        case .retroarch, .plain, .usbLoaderGX, .opl: return ""
+        case .batocera: return "roms"
         case .mister: return "games"
-        case .pocket: return "Assets"
         case .onion, .spruce, .minui: return "Roms"
+        case .plain: return ""
         }
     }
 
-    /// True for real consoles: they need console formats rather than emulator ones.
-    var isRealHardware: Bool { self == .usbLoaderGX || self == .opl }
-
-    /// ES-DE: resources/systems/macos/es_systems.xml (gitlab.com/es-de/emulationstation-de).
-    /// RetroDECK bundles ES-DE and uses the same names (its docs don't list them).
+    /// ES-DE: <name> entries in resources/systems/macos/es_systems.xml
+    /// (gitlab.com/es-de/emulationstation-de); each is ROMs/<name>.
     private static let esNames: [Platform: String] = [
         .psx: "psx", .ps2: "ps2", .psp: "psp", .saturn: "saturn", .segacd: "segacd", .dreamcast: "dreamcast",
         .neogeocd: "neogeocd", .threedo: "3do", .pcenginecd: "pcenginecd", .cdi: "cdimono1", .pcfx: "pcfx",
@@ -298,34 +285,19 @@ enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
         .ngpc: "ngpc", .colecovision: "colecovision", .intellivision: "intellivision", .vectrex: "vectrex",
         .odyssey2: "odyssey2", .msx: "msx", .c64: "c64", .supervision: "supervision",
     ]
-    /// EmuDeck: ES-DE's names with its own differences (emudeck.github.io cheat sheet).
-    private static let emudeckOverrides: [Platform: String] = [.lynx: "lynx"]
-
-    /// Batocera: package/batocera/emulationstation/batocera-es-system/es_systems.yml.
-    /// Knulli is a Batocera fork and uses the same folders.
+    /// Batocera: top-level keys of package/batocera/emulationstation/batocera-es-system/es_systems.yml
+    /// in batocera-linux/batocera.linux; each is /userdata/roms/<key>. Batocera has no Switch system.
     private static let batoceraNames: [Platform: String] = [
         .psx: "psx", .ps2: "ps2", .psp: "psp", .saturn: "saturn", .segacd: "megacd", .dreamcast: "dreamcast",
         .neogeocd: "neogeocd", .threedo: "3do", .pcenginecd: "pcenginecd", .cdi: "cdi", .pcfx: "pcfx",
-        .gamecube: "gamecube", .wii: "wii", .wiiu: "wiiu", .n3ds: "3ds", .nswitch: "switch", .xbox: "xbox",
+        .gamecube: "gamecube", .wii: "wii", .wiiu: "wiiu", .n3ds: "3ds", .xbox: "xbox",
         .nes: "nes", .fds: "fds", .snes: "snes", .n64: "n64", .gb: "gb", .gbc: "gbc", .gba: "gba", .nds: "nds",
         .virtualboy: "virtualboy", .pokemini: "pokemini", .genesis: "megadrive", .mastersystem: "mastersystem",
         .gamegear: "gamegear", .sega32x: "sega32x", .sg1000: "sg1000", .pcengine: "pcengine",
         .atari2600: "atari2600", .atari5200: "atari5200", .atari7800: "atari7800", .jaguar: "jaguar",
         .lynx: "lynx", .wonderswan: "wswan", .wonderswancolor: "wswanc", .ngp: "ngp", .ngpc: "ngpc",
         .colecovision: "colecovision", .intellivision: "intellivision", .vectrex: "vectrex",
-        .odyssey2: "odyssey2", .msx: "msx1", .c64: "c64",
-    ]
-    /// ROCKNIX: system names from rocknix.org/systems (its folders follow these names).
-    private static let rocknixNames: [Platform: String] = [
-        .psx: "psx", .ps2: "ps2", .psp: "psp", .saturn: "saturn", .segacd: "segacd", .dreamcast: "dreamcast",
-        .neogeocd: "neogeocd", .threedo: "3do", .cdi: "cdi", .pcfx: "pcfx", .gamecube: "gamecube", .wii: "wii",
-        .wiiu: "wiiu", .n3ds: "3ds", .xbox: "xbox", .nes: "nes", .fds: "fds", .snes: "snes", .n64: "n64",
-        .gb: "gb", .gbc: "gbc", .gba: "gba", .nds: "nds", .virtualboy: "virtualboy", .pokemini: "pokemini",
-        .genesis: "genesis", .mastersystem: "mastersystem", .gamegear: "gamegear", .sega32x: "sega32x",
-        .sg1000: "sg-1000", .pcengine: "pcengine", .atari2600: "atari2600", .atari5200: "atari5200",
-        .atari7800: "atari7800", .jaguar: "atarijaguar", .lynx: "atarilynx", .wonderswan: "wonderswan",
-        .ngp: "ngp", .colecovision: "colecovision", .intellivision: "intellivision", .vectrex: "vectrex",
-        .odyssey2: "odyssey2", .msx: "msx", .c64: "c64", .supervision: "supervision",
+        .odyssey2: "odyssey2", .msx: "msx1", .c64: "c64", .supervision: "supervision",
     ]
     /// MiSTer: "/games/ Folder" column at mister-devel.github.io/MkDocs_MiSTer/cores/console/.
     private static let misterNames: [Platform: String] = [
@@ -335,15 +307,6 @@ enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
         .pcenginecd: "TGFX16-CD", .atari2600: "Atari7800", .atari5200: "Atari5200", .atari7800: "Atari7800",
         .lynx: "AtariLynx", .wonderswan: "WonderSwan", .wonderswancolor: "WonderSwan", .colecovision: "Coleco",
         .intellivision: "Intellivision", .vectrex: "Vectrex", .odyssey2: "Odyssey2", .pokemini: "PokemonMini",
-    ]
-    /// Analogue Pocket: each openFPGA core defines its own platform id; there is no
-    /// central list. These are the ids the widely used cores use.
-    private static let pocketNames: [Platform: String] = [
-        .gb: "gb", .gbc: "gbc", .gba: "gba", .nes: "nes", .snes: "snes", .genesis: "genesis", .mastersystem: "sms",
-        .gamegear: "gg", .sg1000: "sg1000", .sega32x: "32x", .pcengine: "pce", .pcenginecd: "pcecd", .ngpc: "ngpc",
-        .wonderswan: "wonderswan", .wonderswancolor: "wonderswan", .atari2600: "2600", .atari5200: "5200",
-        .atari7800: "7800", .colecovision: "coleco", .intellivision: "intv", .odyssey2: "odyssey2",
-        .pokemini: "poke_mini", .supervision: "supervision",
     ]
     /// Onion OS: onionui.github.io/docs/emulators/folders (case-sensitive).
     private static let onionNames: [Platform: String] = [
@@ -372,36 +335,16 @@ enum OrganizeLayout: String, CaseIterable, Identifiable, Codable {
         .virtualboy: "Virtual Boy (VB)", .pokemini: "Pokémon mini (PKM)", .ngpc: "Neo Geo Pocket Color (NGPC)",
     ]
 
-    /// Folder for a platform, or nil when this device can't play it.
+    /// Folder for a platform, or nil when there's no confirmed folder for it.
     func folder(for platform: Platform) -> String? {
         switch self {
-        case .esde, .retrodeck: return Self.esNames[platform] ?? (platform == .unknown ? "unsorted" : nil)
-        case .emudeck: return Self.emudeckOverrides[platform] ?? Self.esNames[platform]
+        case .esde: return Self.esNames[platform]
         case .batocera: return Self.batoceraNames[platform]
-        case .rocknix: return Self.rocknixNames[platform]
-        case .retroarch, .plain: return platform.fullName
         case .mister: return Self.misterNames[platform]
-        case .pocket: return Self.pocketNames[platform].map { "\($0)/common" }
         case .onion: return Self.onionNames[platform]
         case .spruce: return Self.spruceNames[platform]
         case .minui: return Self.minuiNames[platform]
-        case .usbLoaderGX:
-            switch platform {
-            case .wii: return "wbfs"
-            case .gamecube: return "games"
-            default: return nil
-            }
-        case .opl: return platform == .ps2 ? "DVD" : nil
-        }
-    }
-
-    /// The format this layout wants for a platform; nil means "the usual best
-    /// format for emulators" (MacMan's default).
-    func preferredTarget(for platform: Platform) -> TargetFormat? {
-        switch self {
-        case .usbLoaderGX: return platform == .wii ? .wbfs : platform == .gamecube ? .iso : nil
-        case .opl: return platform == .ps2 ? .zso : nil
-        default: return nil
+        case .plain: return platform == .unknown ? nil : platform.fullName
         }
     }
 }
@@ -553,19 +496,14 @@ enum OrganizePlanner {
                 return OrganizeItem(game: game, platform: platform, action: .skip(why), destination: nil, estimatedBytes: 0)
             }
             guard let folder = layout.folder(for: platform) else {
-                let why = platform == .unknown ? "Couldn't tell which system this is" : "\(layout.title) can't play \(platform.displayName) games"
+                let why = platform == .unknown ? "Couldn't tell which system this is"
+                    : "No confirmed \(layout.title) folder for \(platform.displayName) yet"
                 return OrganizeItem(game: game, platform: platform, action: .skip(why), destination: nil, estimatedBytes: 0)
             }
 
-            // Format: the layout's console format, else the usual best one (if converting).
+            // Format: the usual best one for emulators (if converting), else a copy.
             var action: OrganizeItem.Action = .copy
-            let options_ = FormatCatalog.options(for: game)
-            if let wanted = layout.preferredTarget(for: platform) {
-                if game.format.rawValue == wanted.rawValue { action = .copy }
-                else if options_.contains(wanted) { action = .convert(wanted) }
-                else if wanted == .iso, FormatCatalog.keepsByDefault(game) || game.format == .wbfs { action = .convert(.iso) }
-                else { action = .copy }
-            } else if options.convert, !FormatCatalog.keepsByDefault(game), let best = options_.first {
+            if options.convert, !FormatCatalog.keepsByDefault(game), let best = FormatCatalog.options(for: game).first {
                 action = .convert(best)
             }
             if game.format == .wiiUFolder, case .copy = action { action = .convert(.wua) }
@@ -573,7 +511,7 @@ enum OrganizePlanner {
             // Destination path.
             var dir = base.appendingPathComponent(folder, isDirectory: true)
             let name = game.name.replacingOccurrences(of: "/", with: "-")
-            if options.letterFolders && !layout.isRealHardware {
+            if options.letterFolders {
                 let first = ReleaseName(name).title.uppercased().first.map(String.init) ?? "#"
                 dir = dir.appendingPathComponent(first.rangeOfCharacter(from: .letters) != nil ? first : "#", isDirectory: true)
             }
@@ -583,18 +521,14 @@ enum OrganizePlanner {
             default: ext = game.primaryURL.pathExtension.lowercased() == "v64" || game.primaryURL.pathExtension.lowercased() == "n64"
                 ? "z64" : game.primaryURL.pathExtension
             }
-            var fileName = name + (ext.isEmpty ? "" : ".\(ext)")
-            if layout == .usbLoaderGX, let id = DiscProbe.nintendoGameID(game.primaryURL) {
-                dir = dir.appendingPathComponent("\(ReleaseName(name).title) [\(id)]", isDirectory: true)
-                fileName = platform == .wii ? "\(id).wbfs" : "game.iso"
-            }
+            let fileName = name + (ext.isEmpty ? "" : ".\(ext)")
             let estimate: Int64
             if case .convert(let t) = action {
                 estimate = Int64(Double(rawSize) * FormatCatalog.estimatedRatio(t, game: game))
             } else {
                 estimate = rawSize
             }
-            if fat32 && estimate > 4_294_967_295 && !(layout == .usbLoaderGX && platform == .wii) {
+            if fat32 && estimate > 4_294_967_295 {
                 return OrganizeItem(game: game, platform: platform, action: .skip("Over 4 GB, too big for this FAT32 drive"),
                                     destination: nil, estimatedBytes: 0)
             }

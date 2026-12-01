@@ -15,7 +15,7 @@ Drop your games onto MacMan. It works out what each one is, picks the best forma
   - Wii U game folders (with their update and DLC) → **WUA** for Cemu
   - Already-compressed files can be turned back into ISO, BIN/CUE, GDI, NSP, XCI or WUD.
 - **Check.** Compare your games against your No-Intro and Redump DATs and see which are perfect, misnamed, duplicated, damaged or missing. Fix names in one click.
-- **Organize.** Point MacMan at a messy folder and get a clean library on your Mac, an SD card or a USB drive, laid out for ES-DE, EmuDeck, RetroDECK, Batocera, ROCKNIX, RetroArch, MiSTer, Analogue Pocket, Onion OS, spruce, MinUI, a modded Wii or a PS2 with OPL. One copy per game, in your preferred region.
+- **Organize.** Point MacMan at a messy folder and get a clean library on your Mac, an SD card or a USB drive, laid out for ES-DE, Batocera, MiSTer, Onion OS, spruce or MinUI, or simply in folders by system. One copy per game, in your preferred region.
 - **Advanced tools.** The individual converters (CHD, RVZ, WBFS, NKit, CSO, ECM, Wii U, PS4 PKG, Switch NSZ, Patch) with every option, tucked away in the sidebar.
 
 ## Safe by design

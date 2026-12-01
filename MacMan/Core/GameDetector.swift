@@ -460,17 +460,6 @@ enum DiscProbe {
         }
     }
 
-    /// The six-character game ID (e.g. RMGE01) from an ISO or WBFS, used by
-    /// USB Loader GX and Nintendont folder names.
-    static func nintendoGameID(_ url: URL) -> String? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        let offset: UInt64 = url.pathExtension.lowercased() == "wbfs" ? 0x200 : 0
-        guard let b = read(handle, offset: offset, count: 6), b.count == 6,
-              b.allSatisfy({ (0x30...0x5A).contains($0) }) else { return nil }
-        return String(decoding: b, as: UTF8.self)
-    }
-
     static func probeISO(_ url: URL) -> GameSystem {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return .unknown }
         defer { try? handle.close() }
